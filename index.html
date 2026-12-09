@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2026 태장고 2-7 생기부 통합 관리 웹앱</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: 'Pretendard', 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        background: #ffffff;
+      }
+      .print-page-break { page-break-before: always; break-before: page; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== LOGIN / CONNECT SCREEN ==================== -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-blue-50 to-teal-50">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-5">
+        <div class="text-xs font-semibold tracking-wider text-blue-300 uppercase">2026학년도 태장고등학교 2학년 7반</div>
+        <h1 class="text-xl font-bold mt-1">학교생활기록부 통합 관리 웹앱</h1>
+        <p class="text-xs text-slate-300 mt-1">GitHub Pages 보안 프론트엔드 · 비밀번호·학생 정보는 서버(Apps Script)에만 저장</p>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- Apps Script Server URL -->
+        <div>
+          <label for="apiUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">Google Apps Script 웹 앱 URL</label>
+          <div class="flex gap-2">
+            <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button id="btnCheckServer" type="button"
+              class="px-3.5 py-2 text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition whitespace-nowrap">
+              연결 확인
+            </button>
+          </div>
+          <p id="serverStatusText" class="text-xs text-slate-500 mt-1.5">Apps Script 배포 URL을 입력하고 연결 확인을 누르세요.</p>
+        </div>
+
+        <!-- Dynamic Auth Form (Setup Password OR Login) -->
+        <div id="setupPwBox" class="hidden p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
+          <div class="text-sm font-bold text-blue-900">최초 접속 · 초기 비밀번호 설정</div>
+          <p class="text-xs text-blue-800">설정한 비밀번호는 Google Apps Script 내부에 암호화 저장되며 GitHub 코드에 노출되지 않습니다.</p>
+          <input id="setupPw1" type="password" placeholder="새 비밀번호 (4자 이상)"
+            class="w-full px-3 py-2 text-sm bg-white border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input id="setupPw2" type="password" placeholder="새 비밀번호 확인"
+            class="w-full px-3 py-2 text-sm bg-white border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button id="btnSetupPw" type="button"
+            class="w-full py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">
+            비밀번호 설정 및 접속
+          </button>
+        </div>
+
+        <div id="loginPwBox" class="hidden p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div class="text-sm font-bold text-slate-800">담임 비밀번호 로그인</div>
+          <input id="loginPwInput" type="password" placeholder="비밀번호 입력"
+            class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <button id="btnLogin" type="button"
+            class="w-full py-2.5 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">
+            로그인 및 구글 시트 불러오기
+          </button>
+        </div>
+
+        <!-- Divider -->
+        <div class="relative py-1">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+          <div class="relative flex justify-center text-xs"><span class="bg-white px-2.5 text-slate-400">또는 서버 연동 없이 바로 시작</span></div>
+        </div>
+
+        <!-- Offline / Local File / Demo Launchers -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btnOpenLocalFile" type="button"
+            class="px-3.5 py-2.5 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition flex items-center justify-center gap-1.5">
+            <span>로컬 데이터(.json/.csv) 열기</span>
+          </button>
+          <button id="btnStartDemo" type="button"
+            class="px-3.5 py-2.5 text-sm font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg transition">
+            체험 모드 (가상 샘플 2명)
+          </button>
+        </div>
+        <div id="resumeLocalBox" class="hidden">
+          <button id="btnResumeLocal" type="button"
+            class="w-full py-2 text-xs font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition">
+            이 브라우저에 자동 저장된 작업 이어서 열기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input id="hiddenJsonInput" type="file" accept=".json" class="hidden">
+  <input id="hiddenCsvInput" type="file" accept=".csv" class="hidden">
+  <input id="hiddenAnyDataInput" type="file" accept=".json,.csv" class="hidden">
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div id="appShell" class="hidden flex-1 flex flex-col h-screen overflow-hidden">
+    <!-- Top Header -->
+    <header class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <button id="btnToggleSidebar" type="button" class="lg:hidden px-2 py-1 rounded bg-slate-800 text-xs font-semibold">학생목록</button>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm sm:text-base">2-7 생기부 통합 관리</span>
+            <span id="modeBadge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-600 text-white">로컬 모드</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnSaveServer" type="button"
+          class="px-2.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 rounded-lg transition">
+          시트 저장
+        </button>
+        <button id="btnCsvMenu" type="button"
+          class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
+          양식 다운/업로드
+        </button>
+        <button id="btnBackupMenu" type="button"
+          class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
+          백업·복원
+        </button>
+        <button id="btnPrintSheet" type="button"
+          class="px-2.5 py-1.5 text-xs font-semibold bg-teal-700 hover:bg-teal-600 rounded-lg transition">
+          확인지 인쇄
+        </button>
+        <button id="btnSettings" type="button"
+          class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
+          설정
+        </button>
+        <button id="btnLogout" type="button"
+          class="px-2.5 py-1.5 text-xs font-semibold bg-rose-700 hover:bg-rose-600 rounded-lg transition">
+          잠금
+        </button>
+      </div>
+    </header>
+
+    <!-- Body Grid -->
+    <div class="flex-1 flex overflow-hidden relative">
+      <!-- Left Sidebar: 25 Students -->
+      <aside id="studentSidebar" class="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col h-full absolute lg:static z-30 inset-y-0 left-0 -translate-x-full lg:translate-x-0 transition-transform">
+        <div class="p-3 border-b border-slate-200 space-y-2">
+          <input id="studentSearch" type="text" placeholder="번호·이름·희망분야 검색"
+            class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="flex gap-1 text-[11px]">
+            <button data-filter="전체" class="filter-btn flex-1 py-1 rounded font-semibold bg-slate-900 text-white">전체</button>
+            <button data-filter="초안" class="filter-btn flex-1 py-1 rounded font-semibold bg-slate-100 text-slate-600">초안</button>
+            <button data-filter="검토중" class="filter-btn flex-1 py-1 rounded font-semibold bg-slate-100 text-slate-600">검토중</button>
+            <button data-filter="확정" class="filter-btn flex-1 py-1 rounded font-semibold bg-slate-100 text-slate-600">확정</button>
+          </div>
+          <div id="classProgressText" class="text-[11px] text-slate-500 flex justify-between">
+            <span>총 0명</span>
+            <span>확정 0명</span>
+          </div>
+        </div>
+        <div id="studentList" class="flex-1 overflow-y-auto thin-scroll p-2 space-y-1"></div>
+      </aside>
+
+      <!-- Main Editor Canvas -->
+      <main class="flex-1 overflow-y-auto thin-scroll p-4 sm:p-5 space-y-4 bg-slate-50">
+        <!-- Student Banner -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 id="stTitle" class="text-lg font-extrabold text-slate-900">학생을 선택하세요</h2>
+              <select id="stStatusSelect" class="text-xs font-bold px-2.5 py-1 rounded-full border border-slate-300 bg-slate-50">
+                <option value="초안">초안</option>
+                <option value="검토중">검토중</option>
+                <option value="확정">확정</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-600">
+              <span>희망분야:</span>
+              <input id="stCareerInput" type="text" class="px-2 py-0.5 border border-slate-200 rounded bg-slate-50 text-xs font-medium w-48 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+              <span class="ml-1">담임메모:</span>
+              <input id="stMemoInput" type="text" placeholder="특이사항 메모" class="px-2 py-0.5 border border-slate-200 rounded bg-slate-50 text-xs w-64 max-w-full focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnPrevStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">◀ 이전</button>
+            <button id="btnNextStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">다음 ▶</button>
+          </div>
+        </div>
+
+        <!-- Area Tabs -->
+        <div class="grid grid-cols-3 gap-2">
+          <button data-area="jayul" class="area-tab py-2.5 px-3 rounded-xl border text-left transition bg-slate-900 text-white border-slate-900 shadow-sm">
+            <div class="text-xs opacity-80">앞면 공개 · 1,500B</div>
+            <div class="font-bold text-sm mt-0.5 flex items-center justify-between">
+              <span>자율·자치활동</span>
+              <span id="tabBytesJayul" class="text-xs font-mono">0B</span>
+            </div>
+          </button>
+          <button data-area="jinro" class="area-tab py-2.5 px-3 rounded-xl border text-left transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+            <div class="text-xs opacity-75">뒷면 공개 · 1,500B</div>
+            <div class="font-bold text-sm mt-0.5 flex items-center justify-between">
+              <span>진로활동</span>
+              <span id="tabBytesJinro" class="text-xs font-mono">0B</span>
+            </div>
+          </button>
+          <button data-area="haengbal" class="area-tab py-2.5 px-3 rounded-xl border text-left transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100">
+            <div class="text-xs opacity-75">학생 비공개 · 900B</div>
+            <div class="font-bold text-sm mt-0.5 flex items-center justify-between">
+              <span>행동특성·종합의견</span>
+              <span id="tabBytesHaengbal" class="text-xs font-mono">0B</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Live Compiled Draft & Byte Meter -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="draftSectionLabel" class="text-sm font-extrabold text-slate-900">자율·자치활동 최종 조합 문안</span>
+              <span id="byteBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0B / 1,500B (0%)</span>
+              <span id="charBadge" class="text-xs text-slate-500">0자</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnCopyDraft" type="button" class="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">NEIS 복사</button>
+              <button id="btnUndoStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">직전 되돌리기</button>
+              <button id="btnResetBaseline" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition">초안(12.08.) 복원</button>
+            </div>
+          </div>
+
+          <!-- Byte Progress Bar -->
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+            <div id="byteProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%;"></div>
+          </div>
+
+          <!-- NEIS Compliance Warnings -->
+          <div id="neisWarningBox" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium"></div>
+
+          <!-- Live Combined Text -->
+          <div id="compiledTextBox" class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-sm leading-relaxed text-slate-900 whitespace-pre-wrap select-all min-h-[92px]"></div>
+        </div>
+
+        <!-- ==================== BLOCK WORKSPACE (자율 / 진로) ==================== -->
+        <div id="activityBlocksPanel" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <!-- Included (ON) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">포함된 활동 목록 <span id="incCountBadge" class="text-blue-600">(0건)</span></h3>
+                <p class="text-[11px] text-slate-500">실제 생기부 본문에 반영되는 문장입니다. 순서 변경·수정·빼기가 가능합니다.</p>
+              </div>
+              <button id="btnAddIncluded" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg whitespace-nowrap">+ 활동 추가</button>
+            </div>
+            <div id="includedList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Excluded (OFF) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">미포함 활동 목록 <span id="excCountBadge" class="text-slate-500">(0건)</span></h3>
+                <p class="text-[11px] text-slate-500">생기부 반영용 문장으로 준비되어 있으며, [넣기] 클릭 시 본문에 즉시 추가됩니다.</p>
+              </div>
+              <button id="btnAddExcluded" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg whitespace-nowrap">+ 후보 추가</button>
+            </div>
+            <div id="excludedList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- ==================== HAENGBAL 3-AREA WORKSPACE ==================== -->
+        <div id="haengbalPanel" class="hidden space-y-4">
+          <!-- Current Student's 행발 Blocks by 3 Areas -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">행발 3대 핵심 영역별 문장 블록</h3>
+                <p class="text-[11px] text-slate-500">① 인성·대인관계·봉사 / ② 생활태도·책임감 / ③ 학습태도·성장가능성별로 문장을 켜고 끄거나 순서를 조정합니다.</p>
+              </div>
+              <button id="btnAddHaengbalBlock" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg">+ 행발 문장 직접 추가</button>
+            </div>
+            <div id="haengbalCurrentList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Clickable 3-Category Preset Library -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">클릭해서 바로 넣는 행발 3영역 추천 문장</h3>
+                <p class="text-[11px] text-slate-500">카드를 누르면 현재 학생의 행발에 즉시 추가됩니다. 자주 쓰는 문장도 직접 등록할 수 있습니다.</p>
+              </div>
+              <button id="btnAddPreset" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg">+ 추천 문장 등록</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3" id="haengbalPresetGrid"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalDialog" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">제목</h3>
+        <button id="btnCloseModal" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">×</button>
+      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto thin-scroll space-y-4 text-sm"></div>
+      <div id="modalFooter" class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Hidden Print Area for Student Review Sheet -->
+  <div id="printArea" class="hidden"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+   * 설정: Apps Script 배포 후 아래 문자열에 URL을 넣어 두면 매번 입력 불필요
+   * (주의: 학생 데이터와 비밀번호는 절대 이 파일에 넣지 않습니다!)
+   * ===================================================================== */
+  const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbznU0TVeH4hH1-RjzmN7bPxUH79c3NCQ-lYj0jdHl1Qob61vKNahE806xhEfMZQ3TEO/exec';
+
+  const STORAGE_KEY_DATA = 'sgb_2026_2_7_state_v1';
+  const STORAGE_KEY_URL  = 'sgb_2026_2_7_api_url_v1';
+  const STORAGE_KEY_BAKS = 'sgb_2026_2_7_local_backups_v1';
+
+  const HAENGBAL_CATS = [
+    { key: '1_인성·대인관계·봉사', label: '① 인성·대인관계·봉사', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+    { key: '2_생활태도·책임감',   label: '② 생활태도·책임감',   badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+    { key: '3_학습태도·성장가능성', label: '③ 학습태도·성장가능성', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+  ];
+
+  const DEFAULT_PRESETS = {
+    '1_인성·대인관계·봉사': [
+      { title: '배려·경청 태도', text: '주변 친구의 의견을 끝까지 경청하고 어려움을 겪는 급우에게 먼저 손을 내미는 따뜻한 배려심을 지님.' },
+      { title: '봉사·나눔 실천', text: '학급과 학교의 궂은일을 마다하지 않고 스스로 나서서 돕는 봉사 정신이 투철하여 공동체에 긍정적인 본보기가 됨.' },
+      { title: '협업·갈등 중재', text: '모둠 활동에서 의견 차이가 생길 때 차분하게 중재하며 구성원 모두가 참여하도록 이끄는 소통 역량을 보임.' },
+      { title: '예의·신뢰 형성', text: '교사와 친구에게 늘 예의 바르고 진정성 있는 태도로 대하며 학급 내에서 깊은 신뢰를 얻음.' }
+    ],
+    '2_생활태도·책임감': [
+      { title: '1인 1역 책임 완수', text: '맡은 학급 1인 1역 업무를 드러내지 않으면서도 끝까지 책임감 있게 완수하여 쾌적한 학급 환경 조성에 기여함.' },
+      { title: '성실한 학교생활', text: '규칙을 준수하고 일과 시간과 약속을 철저히 지키는 성실한 생활 태도로 안정적인 학급 분위기를 만듦.' },
+      { title: '솔선수범·공동체 기여', text: '학급 행사와 뒷정리 등 눈에 띄지 않는 일에도 솔선수범하여 참여하며 공동체 의식을 실천함.' },
+      { title: '차분한 자기관리', text: '감정 기복이 크지 않고 매사에 차분하게 임하며 주어진 과업을 계획적으로 마무리하는 자기관리 능력이 돋보임.' }
+    ],
+    '3_학습태도·성장가능성': [
+      { title: '자기주도 학습 습관', text: '수업 시간에 높은 집중력을 유지하고 배운 내용을 스스로 정리·복습하는 자기주도적 학습 습관이 잘 잡혀 있음.' },
+      { title: '탐구심·문제 해결', text: '궁금한 개념을 그냥 넘기지 않고 추가 자료를 찾아 해결하려는 탐구심과 꾸준한 노력으로 학업 역량을 키움.' },
+      { title: '진로 연계 성장 기대', text: '뚜렷한 목표 의식과 성실한 실행력을 바탕으로 희망 진로 분야에서 의미 있는 성과를 이루는 인재로 성장할 것이 기대됨.' },
+      { title: '균형 잡힌 종합 마무리', text: '성실한 생활 태도와 타인을 배려하는 인성을 고루 갖추어 앞으로 어떤 공동체에서도 신뢰받는 인재로 발전할 가능성이 큼.' }
+    ]
+  };
+
+  const FORBIDDEN_WORDS = ['대회', '수상', '표창', '장학', '자격증', '논문', '해외', '유학', '태장', '방과후', '방과 후', '파이썬', '아두이노', '유튜브', '구글', '네이버', '챗지피티', 'ChatGPT', 'BFS'];
+
+  /* ==================== APP STATE ==================== */
+  const state = {
+    mode: 'local', // 'server' | 'local' | 'demo'
+    apiUrl: '',
+    token: '',
+    students: [],
+    haengbalPresets: deepClone(DEFAULT_PRESETS),
+    serverBackups: [],
+    selectedNum: null,
+    activeArea: 'jayul', // 'jayul' | 'jinro' | 'haengbal'
+    searchQuery: '',
+    statusFilter: '전체',
+    undoStack: {} // num -> previous student snapshot
+  };
+
+  /* ==================== UTILITIES ==================== */
+  function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  function uid() { return 'B' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function calcBytes(text) {
+    let total = 0;
+    const str = String(text || '');
+    for (let i = 0; i < str.length; i++) {
+      const code = str.charCodeAt(i);
+      if (str[i] === '\n') total += 2;
+      else if (code > 127) total += 3;
+      else total += 1;
+    }
+    return total;
+  }
+
+  function getLimit(area) {
+    if (area === 'haengbal') return { max: 900, minTarget: 810, maxTarget: 855, label: '행동특성 및 종합의견' };
+    if (area === 'jinro') return { max: 1500, minTarget: 1350, maxTarget: 1425, label: '진로활동' };
+    return { max: 1500, minTarget: 1350, maxTarget: 1425, label: '자율·자치활동' };
+  }
+
+  function compileSectionText(student, area) {
+    if (!student || !student.sections || !student.sections[area]) return '';
+    return student.sections[area]
+      .filter(b => b.included && String(b.text || '').trim())
+      .map(b => String(b.text).trim())
+      .join(' ');
+  }
+
+  function scanNeisWarnings(text) {
+    const found = [];
+    FORBIDDEN_WORDS.forEach(w => {
+      if (text.includes(w)) found.push(w);
+    });
+    const commas = (text.match(/,/g) || []).length;
+    if (commas >= 3) found.push(`쉼표 과다(${commas}회)`);
+    return found;
+  }
+
+  function showToast(msg, type = 'info') {
+    const colors = {
+      info: 'bg-slate-900 text-white',
+      success: 'bg-emerald-600 text-white',
+      warn: 'bg-amber-600 text-white',
+      error: 'bg-rose-600 text-white'
+    };
+    const el = document.createElement('div');
+    el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold pointer-events-auto transition ${colors[type] || colors.info}`;
+    el.textContent = msg;
+    const box = document.getElementById('toastBox');
+    box.appendChild(el);
+    setTimeout(() => { el.remove(); }, 3200);
+  }
+
+  function safeSetStorage(key, val) {
+    try { localStorage.setItem(key, val); } catch (e) { /* sandbox ignore */ }
+  }
+
+  function safeGetStorage(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function saveLocalState() {
+    if (state.mode === 'demo') return;
+    const payload = {
+      version: '1.0',
+      savedAt: new Date().toISOString(),
+      students: state.students,
+      haengbalPresets: state.haengbalPresets
+    };
+    safeSetStorage(STORAGE_KEY_DATA, JSON.stringify(payload));
+  }
+
+  function pushLocalBackup(memo) {
+    try {
+      const list = JSON.parse(safeGetStorage(STORAGE_KEY_BAKS) || '[]');
+      const id = 'LBAK_' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14);
+      list.unshift({
+        id,
+        time: new Date().toLocaleString('ko-KR'),
+        memo: memo || '로컬 백업',
+        count: state.students.length,
+        payload: { students: deepClone(state.students), haengbalPresets: deepClone(state.haengbalPresets) }
+      });
+      safeSetStorage(STORAGE_KEY_BAKS, JSON.stringify(list.slice(0, 15)));
+    } catch (e) { /* ignore */ }
+  }
+
+  function getLocalBackups() {
+    try { return JSON.parse(safeGetStorage(STORAGE_KEY_BAKS) || '[]'); } catch (e) { return []; }
+  }
+
+  function getCurrentStudent() {
+    return state.students.find(s => s.num === state.selectedNum) || null;
+  }
+
+  function recordUndo(st) {
+    if (!st) return;
+    state.undoStack[st.num] = deepClone(st);
+  }
+
+  /* ==================== APPS SCRIPT API ==================== */
+  async function callApi(payload) {
+    if (!state.apiUrl) throw new Error('Apps Script URL이 설정되지 않았습니다.');
+    const body = JSON.stringify({ ...payload, token: state.token || '' });
+    const res = await fetch(state.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body
+    });
+    if (!res.ok) throw new Error('HTTP 오류: ' + res.status);
+    const data = await res.json();
+    if (!data.ok && data.error === 'AUTH_REQUIRED') {
+      showToast('세션이 만료되어 다시 로그인이 필요합니다.', 'warn');
+      logoutToAuth();
+      throw new Error('AUTH_REQUIRED');
+    }
+    return data;
+  }
+
+  /* ==================== DEMO DATA (FICTIONAL SAMPLE ONLY) ==================== */
+  function createDemoPayload() {
+    return {
+      students: [
+        {
+          num: 1, name: '김샘플 (체험용)', career: '소프트웨어 개발자', memo: '체험 모드 가상 데이터입니다', status: '초안',
+          sections: {
+            jayul: [
+              { id: 'D1', category: '포함(초안)', included: true, order: 1, title: '학급자치회 부회장 (희망 1순위)', text: '1학기 학급자치회 부회장으로서 학급 회의 안건을 정리하고 친구들의 의견을 먼저 경청하는 소통형 리더십을 보임.' },
+              { id: 'D2', category: '포함(초안)', included: true, order: 2, title: '수학여행 연계 지역 탐구 프로젝트', text: '수학여행 연계 탐구 프로젝트에서 지역 안전 안내 시스템을 주제로 모둠원과 현장 조사를 수행하고 해결 방안을 발표함.' },
+              { id: 'D3', category: '미포함(후보)', included: false, order: 3, title: '아침 자율학습(얼리버드)', text: '아침 자율학습에 꾸준히 참여하며 스스로 학습 계획을 세우고 실천하는 자기관리 역량을 기름.' },
+              { id: 'D4', category: '미포함(후보)', included: false, order: 4, title: '1인 1역: 디지털 도우미', text: '1·2학기 디지털 도우미로 수업 기기를 미리 점검하며 원활한 수업 환경 조성에 기여함.' }
+            ],
+            jinro: [
+              { id: 'D5', category: '포함(초안)', included: true, order: 1, title: '나의 꿈 진로 변천사', text: '중학교 시절 코딩에 흥미를 느낀 경험을 바탕으로 소프트웨어 개발자로 진로를 구체화한 과정을 진로 변천사 탐구에서 정리함.' },
+              { id: 'D6', category: '포함(초안)', included: true, order: 2, title: '학과정보 탐색 – 소프트웨어학과', text: '학과정보 탐색에서 소프트웨어학과의 주요 교과목과 요구 역량을 조사하며 적성과 부합함을 확인함.' },
+              { id: 'D7', category: '미포함(후보)', included: false, order: 3, title: '직업인 영상 탐색 진로 설계', text: '직업인 영상 탐색 활동에서 현직 개발자의 협업 방식을 살피며 의사소통 역량의 중요성을 깨달음.' }
+            ],
+            haengbal: [
+              { id: 'D8', category: '1_인성·대인관계·봉사', included: true, order: 1, title: '인성·대인관계·봉사 (초안 1)', text: '모둠 활동에서 어려움을 겪는 친구에게 먼저 다가가 친절하게 설명해 주는 따뜻한 배려심을 보임.' },
+              { id: 'D9', category: '2_생활태도·책임감', included: true, order: 2, title: '생활태도·책임감 (초안 2)', text: '맡은 학급 역할을 드러내지 않으면서도 끝까지 마무리하는 책임감을 실천함.' },
+              { id: 'D10', category: '3_학습태도·성장가능성', included: true, order: 3, title: '학습태도·성장가능성 (초안 3)', text: '꼼꼼한 실행력과 탐구심을 바탕으로 사회에 기여하는 인재로 성장할 것이 기대됨.' }
+            ]
+          },
+          baseline: {
+            jayul: '1학기 학급자치회 부회장으로서 학급 회의 안건을 정리하고 친구들의 의견을 먼저 경청하는 소통형 리더십을 보임. 수학여행 연계 탐구 프로젝트에서 지역 안전 안내 시스템을 주제로 모둠원과 현장 조사를 수행하고 해결 방안을 발표함.',
+            jinro: '중학교 시절 코딩에 흥미를 느낀 경험을 바탕으로 소프트웨어 개발자로 진로를 구체화한 과정을 진로 변천사 탐구에서 정리함. 학과정보 탐색에서 소프트웨어학과의 주요 교과목과 요구 역량을 조사하며 적성과 부합함을 확인함.',
+            haengbal: '모둠 활동에서 어려움을 겪는 친구에게 먼저 다가가 친절하게 설명해 주는 따뜻한 배려심을 보임. 맡은 학급 역할을 드러내지 않으면서도 끝까지 마무리하는 책임감을 실천함. 꼼꼼한 실행력과 탐구심을 바탕으로 사회에 기여하는 인재로 성장할 것이 기대됨.'
+          }
+        },
+        {
+          num: 2, name: '이체험 (체험용)', career: '생명과학 연구원', memo: '로컬 JSON을 열면 25명 전체가 로드됩니다', status: '검토중',
+          sections: {
+            jayul: [
+              { id: 'D11', category: '포함(초안)', included: true, order: 1, title: '생태체험 및 수질 탐구', text: '생태체험 활동에서 모둠원과 역할을 나누어 수질 조사를 수행하고 친환경 정화 방안을 제시함.' },
+              { id: 'D12', category: '미포함(후보)', included: false, order: 2, title: '학습성장일지(1·2학기)', text: '1년간 학습성장일지를 꾸준히 작성하며 과목별 공부 시간을 스스로 점검하고 학습 습관을 정착시킴.' }
+            ],
+            jinro: [
+              { id: 'D13', category: '포함(초안)', included: true, order: 1, title: '미디어로 직업인 탐색', text: '친환경 소재 연구원의 강연을 시청하고 환경과 과학을 연결하는 직업 가치관에 깊이 공감함.' }
+            ],
+            haengbal: [
+              { id: 'D14', category: '1_인성·대인관계·봉사', included: true, order: 1, title: '인성·대인관계·봉사 (초안 1)', text: '밝고 긍정적인 태도로 학급 분위기를 편안하게 만들며 급우들과 원만하게 어울림.' },
+              { id: 'D15', category: '3_학습태도·성장가능성', included: true, order: 2, title: '학습태도·성장가능성 (초안 2)', text: '배운 내용을 꼼꼼히 기록하는 성실함을 바탕으로 연구자로 성장할 것이 기대됨.' }
+            ]
+          },
+          baseline: {
+            jayul: '생태체험 활동에서 모둠원과 역할을 나누어 수질 조사를 수행하고 친환경 정화 방안을 제시함.',
+            jinro: '친환경 소재 연구원의 강연을 시청하고 환경과 과학을 연결하는 직업 가치관에 깊이 공감함.',
+            haengbal: '밝고 긍정적인 태도로 학급 분위기를 편안하게 만들며 급우들과 원만하게 어울림. 배운 내용을 꼼꼼히 기록하는 성실함을 바탕으로 연구자로 성장할 것이 기대됨.'
+          }
+        }
+      ],
+      haengbalPresets: deepClone(DEFAULT_PRESETS)
+    };
+  }
+
+  /* ==================== CSV PARSER & EXPORTER ==================== */
+  function parseCsvLine(text) {
+    const rows = [];
+    let row = [], cell = '', inQuotes = false;
+    const clean = text.replace(/^\uFEFF/, '');
+    for (let i = 0; i < clean.length; i++) {
+      const ch = clean[i], next = clean[i + 1];
+      if (inQuotes) {
+        if (ch === '"' && next === '"') { cell += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cell += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',') { row.push(cell); cell = ''; }
+        else if (ch === '\r' && next === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; i++; }
+        else if (ch === '\n' || ch === '\r') { row.push(cell); rows.push(row); row = []; cell = ''; }
+        else cell += ch;
+      }
+    }
+    if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.some(c => String(c).trim() !== ''));
+  }
+
+  function csvCell(val) {
+    const s = String(val ?? '');
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportTemplateCsv() {
+    const rows = [['번호', '이름', '희망분야', '영역', '세부구분', '포함여부', '순서', '활동명', '생기부 반영 문장']];
+    state.students.forEach(st => {
+      [['jayul', '자율'], ['jinro', '진로'], ['haengbal', '행발']].forEach(([k, label]) => {
+        (st.sections[k] || []).forEach((b, idx) => {
+          rows.push([st.num, st.name, st.career, label, b.category || '', b.included ? 'O' : 'X', idx + 1, b.title || '', b.text || '']);
+        });
+      });
+    });
+    const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+    const dt = new Date().toISOString().slice(0, 10);
+    downloadFile(`2026_2-7_생기부_편집양식_${dt}.csv`, csv, 'text/csv;charset=utf-8;');
+    showToast('편집 양식 CSV를 내려받았습니다.', 'success');
+  }
+
+  function exportNeisSummaryCsv() {
+    const rows = [['번호', '이름', '희망분야', '자율 최종안', '자율B', '진로 최종안', '진로B', '행발 최종안', '행발B', '검토상태', '담임메모']];
+    state.students.forEach(st => {
+      const j = compileSectionText(st, 'jayul');
+      const c = compileSectionText(st, 'jinro');
+      const h = compileSectionText(st, 'haengbal');
+      rows.push([st.num, st.name, st.career, j, calcBytes(j), c, calcBytes(c), h, calcBytes(h), st.status, st.memo]);
+    });
+    const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
+    const dt = new Date().toISOString().slice(0, 10);
+    downloadFile(`2026_2-7_생기부_NEIS최종본_${dt}.csv`, csv, 'text/csv;charset=utf-8;');
+    showToast('NEIS 최종본 요약 CSV를 내려받았습니다.', 'success');
+  }
+
+  function parseCsvToStudents(csvText) {
+    const rows = parseCsvLine(csvText);
+    if (rows.length < 2) throw new Error('CSV 데이터가 비어 있습니다.');
+    const map = {};
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const num = parseInt(r[0], 10);
+      if (!num) continue;
+      if (!map[num]) {
+        const existing = state.students.find(s => s.num === num);
+        map[num] = {
+          num,
+          name: String(r[1] || (existing ? existing.name : '')).trim(),
+          career: String(r[2] || (existing ? existing.career : '')).trim(),
+          memo: existing ? existing.memo : '',
+          status: existing ? existing.status : '초안',
+          sections: { jayul: [], jinro: [], haengbal: [] },
+          baseline: existing ? deepClone(existing.baseline) : { jayul: '', jinro: '', haengbal: '' }
+        };
+      }
+      const areaRaw = String(r[3] || '').trim();
+      const areaKey = areaRaw.includes('진로') ? 'jinro' : areaRaw.includes('행발') ? 'haengbal' : 'jayul';
+      const cat = String(r[4] || (areaKey === 'haengbal' ? '2_생활태도·책임감' : '포함(초안)')).trim();
+      const inc = String(r[5] || '').trim().toUpperCase() === 'O';
+      const ord = parseInt(r[6], 10) || (map[num].sections[areaKey].length + 1);
+      const title = String(r[7] || '').trim();
+      const text = String(r[8] || '').trim();
+      if (!text && !title) continue;
+      map[num].sections[areaKey].push({ id: uid(), category: cat, included: inc, order: ord, title, text });
+    }
+    const list = Object.keys(map).map(Number).sort((a, b) => a - b).map(k => {
+      const st = map[k];
+      ['jayul', 'jinro', 'haengbal'].forEach(ak => {
+        st.sections[ak].sort((a, b) => a.order - b.order);
+        if (!st.baseline[ak]) st.baseline[ak] = compileSectionText(st, ak);
+      });
+      return st;
+    });
+    if (list.length === 0) throw new Error('인식된 학생 행이 없습니다. 양식 열 순서를 확인해 주세요.');
+    return list;
+  }
+
+  /* ==================== RENDERING ==================== */
+  function enterWorkspace(mode, students, presets) {
+    state.mode = mode;
+    state.students = students || [];
+    if (presets && Object.keys(presets).length) state.haengbalPresets = presets;
+    state.selectedNum = state.students.length ? state.students[0].num : null;
+
+    document.getElementById('authScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+
+    const badge = document.getElementById('modeBadge');
+    const saveBtn = document.getElementById('btnSaveServer');
+    if (mode === 'server') {
+      badge.textContent = '구글 시트 연동';
+      badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-blue-600 text-white';
+      saveBtn.textContent = '시트 저장';
+    } else if (mode === 'demo') {
+      badge.textContent = '체험 모드';
+      badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-amber-500 text-slate-950';
+      saveBtn.textContent = '임시 저장';
+    } else {
+      badge.textContent = '로컬 저장 모드';
+      badge.className = 'text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-600 text-white';
+      saveBtn.textContent = '로컬 백업';
+    }
+    renderAll();
+  }
+
+  function logoutToAuth() {
+    state.token = '';
+    document.getElementById('appShell').classList.add('hidden');
+    document.getElementById('authScreen').classList.remove('hidden');
+    document.getElementById('loginPwInput').value = '';
+    checkResumeAvailable();
+  }
+
+  function renderAll() {
+    renderStudentSidebar();
+    renderMainEditor();
+  }
+
+  function renderStudentSidebar() {
+    const q = state.searchQuery.trim().toLowerCase();
+    const listEl = document.getElementById('studentList');
+    const filtered = state.students.filter(st => {
+      if (state.statusFilter !== '전체' && st.status !== state.statusFilter) return false;
+      if (q && !`${st.num} ${st.name} ${st.career}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const confirmedCount = state.students.filter(s => s.status === '확정').length;
+    document.getElementById('classProgressText').innerHTML =
+      `<span>총 ${state.students.length}명 (표시 ${filtered.length}명)</span><span class="font-bold text-emerald-700">확정 ${confirmedCount}명</span>`;
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">해당하는 학생이 없습니다.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(st => {
+      const active = st.num === state.selectedNum;
+      const jb = calcBytes(compileSectionText(st, 'jayul'));
+      const cb = calcBytes(compileSectionText(st, 'jinro'));
+      const hb = calcBytes(compileSectionText(st, 'haengbal'));
+      const dot = (b, min, max) => b > max ? 'bg-rose-500' : (b >= min ? 'bg-emerald-500' : 'bg-amber-400');
+      const stColor = st.status === '확정' ? 'bg-emerald-100 text-emerald-800' : st.status === '검토중' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600';
+      return `
+        <button type="button" data-select-num="${st.num}"
+          class="w-full text-left px-2.5 py-2 rounded-lg border transition ${active ? 'bg-blue-50 border-blue-400 shadow-xs' : 'bg-white border-transparent hover:bg-slate-50'}">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold ${active ? 'text-blue-900' : 'text-slate-800'}">${st.num}번 ${escHtml(st.name)}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${stColor}">${escHtml(st.status)}</span>
+          </div>
+          <div class="flex items-center justify-between mt-1">
+            <span class="text-[11px] text-slate-500 truncate max-w-[130px]">${escHtml(st.career)}</span>
+            <span class="flex items-center gap-1" title="자율/진로/행발 바이트 상태">
+              <span class="w-2 h-2 rounded-full ${dot(jb, 1350, 1500)}"></span>
+              <span class="w-2 h-2 rounded-full ${dot(cb, 1350, 1500)}"></span>
+              <span class="w-2 h-2 rounded-full ${dot(hb, 810, 900)}"></span>
+            </span>
+          </div>
+        </button>`;
+    }).join('');
+  }
+
+  function renderMainEditor() {
+    const st = getCurrentStudent();
+    if (!st) {
+      document.getElementById('stTitle').textContent = '불러온 학생 데이터가 없습니다';
+      document.getElementById('compiledTextBox').textContent = '상단 [백업·복원] 또는 [양식 다운/업로드]에서 초기 데이터(.json / .csv)를 불러와 주세요.';
+      return;
+    }
+
+    document.getElementById('stTitle').textContent = `${st.num}번 ${st.name}`;
+    document.getElementById('stStatusSelect').value = st.status || '초안';
+    document.getElementById('stCareerInput').value = st.career || '';
+    document.getElementById('stMemoInput').value = st.memo || '';
+
+    // Area tab bytes & active styling
+    ['jayul', 'jinro', 'haengbal'].forEach(ak => {
+      const b = calcBytes(compileSectionText(st, ak));
+      const elId = ak === 'jayul' ? 'tabBytesJayul' : ak === 'jinro' ? 'tabBytesJinro' : 'tabBytesHaengbal';
+      document.getElementById(elId).textContent = `${b.toLocaleString()}B`;
+    });
+
+    document.querySelectorAll('.area-tab').forEach(btn => {
+      const isAct = btn.dataset.area === state.activeArea;
+      btn.className = isAct
+        ? 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-slate-900 text-white border-slate-900 shadow-sm'
+        : 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+    });
+
+    // Compiled Draft & Meter
+    const lim = getLimit(state.activeArea);
+    const text = compileSectionText(st, state.activeArea);
+    const bytes = calcBytes(text);
+    const pct = Math.round((bytes / lim.max) * 1000) / 10;
+
+    document.getElementById('draftSectionLabel').textContent = `${lim.label} 최종 조합 문안`;
+    document.getElementById('charBadge').textContent = `${text.length}자`;
+    document.getElementById('compiledTextBox').textContent = text || '(포함된 문장이 없습니다. 아래 목록에서 문장을 넣어 주세요.)';
+
+    const badge = document.getElementById('byteBadge');
+    const bar = document.getElementById('byteProgressBar');
+    badge.textContent = `${bytes.toLocaleString()}B / ${lim.max.toLocaleString()}B (${pct}%)`;
+    bar.style.width = `${Math.min(100, pct)}%`;
+
+    if (bytes > lim.max) {
+      badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800';
+      bar.className = 'h-full bg-rose-500 transition-all duration-200';
+    } else if (bytes >= lim.minTarget && bytes <= lim.maxTarget) {
+      badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      bar.className = 'h-full bg-emerald-500 transition-all duration-200';
+    } else {
+      badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+      bar.className = 'h-full bg-amber-400 transition-all duration-200';
+    }
+
+    const warnings = scanNeisWarnings(text);
+    const warnBox = document.getElementById('neisWarningBox');
+    if (warnings.length) {
+      warnBox.classList.remove('hidden');
+      warnBox.textContent = `⚠ NEIS 기재 유의어/금지어 감지: ${warnings.join(', ')}`;
+    } else {
+      warnBox.classList.add('hidden');
+    }
+
+    // Show appropriate block panel
+    if (state.activeArea === 'haengbal') {
+      document.getElementById('activityBlocksPanel').classList.add('hidden');
+      document.getElementById('haengbalPanel').classList.remove('hidden');
+      renderHaengbalPanel(st);
+    } else {
+      document.getElementById('haengbalPanel').classList.add('hidden');
+      document.getElementById('activityBlocksPanel').classList.remove('hidden');
+      renderActivityBlocks(st, state.activeArea);
+    }
+  }
+
+  function renderActivityBlocks(st, area) {
+    const blocks = st.sections[area] || [];
+    const inc = blocks.filter(b => b.included);
+    const exc = blocks.filter(b => !b.included);
+
+    document.getElementById('incCountBadge').textContent = `(${inc.length}건)`;
+    document.getElementById('excCountBadge').textContent = `(${exc.length}건)`;
+
+    const incEl = document.getElementById('includedList');
+    incEl.innerHTML = inc.length ? inc.map((b, i) => `
+      <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/40 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">${i + 1}</span>
+            <span class="text-xs font-extrabold text-slate-900">${escHtml(b.title)}</span>
+            <span class="text-[11px] font-mono text-slate-500">${calcBytes(b.text)}B</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-act="up" data-bid="${b.id}" class="px-1.5 py-0.5 text-[11px] bg-white border border-slate-300 rounded hover:bg-slate-100" title="위로">▲</button>
+            <button type="button" data-act="down" data-bid="${b.id}" class="px-1.5 py-0.5 text-[11px] bg-white border border-slate-300 rounded hover:bg-slate-100" title="아래로">▼</button>
+            <button type="button" data-act="edit" data-bid="${b.id}" class="px-2 py-0.5 text-[11px] font-semibold bg-white border border-slate-300 rounded hover:bg-slate-100">수정</button>
+            <button type="button" data-act="toggle" data-bid="${b.id}" class="px-2 py-0.5 text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100">빼기</button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-700 leading-relaxed">${escHtml(b.text)}</p>
+      </div>
+    `).join('') : `<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">포함된 활동이 없습니다.</div>`;
+
+    const excEl = document.getElementById('excludedList');
+    excEl.innerHTML = exc.length ? exc.map(b => `
+      <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-slate-800">${escHtml(b.title)}</span>
+            <span class="text-[11px] font-mono font-bold text-emerald-700">+${calcBytes(b.text)}B</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-act="edit" data-bid="${b.id}" class="px-2 py-0.5 text-[11px] font-semibold bg-white border border-slate-300 rounded hover:bg-slate-100">수정</button>
+            <button type="button" data-act="toggle" data-bid="${b.id}" class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-600 text-white rounded hover:bg-emerald-700">넣기</button>
+            <button type="button" data-act="del" data-bid="${b.id}" class="px-1.5 py-0.5 text-[11px] text-slate-400 hover:text-rose-600" title="삭제">✕</button>
+          </div>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed">${escHtml(b.text)}</p>
+      </div>
+    `).join('') : `<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">미포함 활동이 없습니다.</div>`;
+  }
+
+  function renderHaengbalPanel(st) {
+    const blocks = st.sections.haengbal || [];
+    const curEl = document.getElementById('haengbalCurrentList');
+
+    curEl.innerHTML = blocks.length ? blocks.map((b, idx) => {
+      const catMeta = HAENGBAL_CATS.find(c => c.key === b.category) || HAENGBAL_CATS[1];
+      return `
+        <div class="p-3 rounded-xl border ${b.included ? 'border-slate-300 bg-white' : 'border-dashed border-slate-200 bg-slate-50 opacity-70'} space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${catMeta.badge}">${escHtml(catMeta.label)}</span>
+              <span class="text-xs font-bold text-slate-800">${escHtml(b.title)}</span>
+              <span class="text-[11px] font-mono text-slate-500">${calcBytes(b.text)}B</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-act="up" data-bid="${b.id}" class="px-1.5 py-0.5 text-[11px] bg-white border border-slate-300 rounded hover:bg-slate-100">▲</button>
+              <button type="button" data-act="down" data-bid="${b.id}" class="px-1.5 py-0.5 text-[11px] bg-white border border-slate-300 rounded hover:bg-slate-100">▼</button>
+              <button type="button" data-act="edit" data-bid="${b.id}" class="px-2 py-0.5 text-[11px] font-semibold bg-white border border-slate-300 rounded hover:bg-slate-100">수정</button>
+              <button type="button" data-act="toggle" data-bid="${b.id}" class="px-2 py-0.5 text-[11px] font-bold rounded ${b.included ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-600 text-white'}">${b.included ? '빼기' : '넣기'}</button>
+              <button type="button" data-act="del" data-bid="${b.id}" class="px-1.5 py-0.5 text-[11px] text-slate-400 hover:text-rose-600">✕</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">${escHtml(b.text)}</p>
+        </div>`;
+    }).join('') : `<div class="p-4 text-center text-xs text-slate-400">행발 문장이 없습니다. 아래 추천 문장을 눌러 추가하세요.</div>`;
+
+    // 3-Column Clickable Preset Grid
+    const gridEl = document.getElementById('haengbalPresetGrid');
+    gridEl.innerHTML = HAENGBAL_CATS.map(cat => {
+      const items = state.haengbalPresets[cat.key] || [];
+      return `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2">
+          <div class="text-xs font-extrabold px-2 py-1 rounded border inline-block ${cat.badge}">${escHtml(cat.label)}</div>
+          <div class="space-y-2">
+            ${items.map((p, idx) => `
+              <button type="button" data-preset-cat="${cat.key}" data-preset-idx="${idx}"
+                class="w-full text-left p-2.5 rounded-lg bg-white border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition group">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800 group-hover:text-blue-700">+ ${escHtml(p.title)}</span>
+                  <span class="text-[10px] font-mono text-slate-400">${calcBytes(p.text)}B</span>
+                </div>
+                <p class="text-[11px] text-slate-600 mt-1 leading-snug">${escHtml(p.text)}</p>
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  /* ==================== BLOCK MUTATIONS ==================== */
+  function handleBlockAction(act, bid) {
+    const st = getCurrentStudent();
+    if (!st) return;
+    const list = st.sections[state.activeArea];
+    const idx = list.findIndex(b => b.id === bid);
+    if (idx < 0) return;
+
+    if (act === 'toggle') {
+      recordUndo(st);
+      list[idx].included = !list[idx].included;
+      saveLocalState();
+      renderAll();
+      showToast(list[idx].included ? '본문에 포함했습니다.' : '본문에서 제외했습니다.', 'info');
+    } else if (act === 'up' || act === 'down') {
+      const sameInc = list.filter(b => b.included === list[idx].included);
+      const pos = sameInc.findIndex(b => b.id === bid);
+      const swapPos = act === 'up' ? pos - 1 : pos + 1;
+      if (swapPos < 0 || swapPos >= sameInc.length) return;
+      recordUndo(st);
+      const idx2 = list.findIndex(b => b.id === sameInc[swapPos].id);
+      const tmp = list[idx]; list[idx] = list[idx2]; list[idx2] = tmp;
+      saveLocalState();
+      renderMainEditor();
+    } else if (act === 'del') {
+      recordUndo(st);
+      list.splice(idx, 1);
+      saveLocalState();
+      renderAll();
+      showToast('문장 블록을 삭제했습니다.', 'warn');
+    } else if (act === 'edit') {
+      openBlockModal(list[idx]);
+    }
+  }
+
+  /* ==================== MODALS ==================== */
+  function openModal(title, bodyHtml, footerHtml) {
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalBody').innerHTML = bodyHtml;
+    document.getElementById('modalFooter').innerHTML = footerHtml;
+    document.getElementById('modalOverlay').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.add('hidden');
+  }
+
+  function openBlockModal(existingBlock, defaultIncluded = true) {
+    const isEdit = !!existingBlock;
+    const isHb = state.activeArea === 'haengbal';
+    const curCat = existingBlock ? existingBlock.category : (isHb ? HAENGBAL_CATS[0].key : (defaultIncluded ? '포함(초안)' : '미포함(후보)'));
+    const body = `
+      <div class="space-y-3">
+        ${isHb ? `
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">행발 핵심 영역</label>
+            <select id="mBlockCat" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              ${HAENGBAL_CATS.map(c => `<option value="${c.key}" ${curCat === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
+            </select>
+          </div>` : ''}
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">활동명 / 항목 제목</label>
+          <input id="mBlockTitle" type="text" value="${escHtml(existingBlock ? existingBlock.title : '')}" placeholder="예: 학교주도활동 알쓸신잡 – 데이터 분석 탐구"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <div class="flex justify-between mb-1">
+            <label class="text-xs font-bold text-slate-700">생기부 반영 문장 (NEIS 명사형 종결)</label>
+            <span id="mBlockBytes" class="text-xs font-mono text-blue-700 font-bold">0B</span>
+          </div>
+          <textarea id="mBlockText" rows="5" placeholder="생기부에 실제로 들어갈 완성 문장을 입력하세요."
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${escHtml(existingBlock ? existingBlock.text : '')}</textarea>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <input id="mBlockInc" type="checkbox" ${(existingBlock ? existingBlock.included : defaultIncluded) ? 'checked' : ''} class="rounded">
+          <span>현재 생기부 본문에 바로 포함(ON)</span>
+        </label>
+      </div>
+    `;
+    const footer = `
+      <button type="button" id="mCancelBtn" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+      <button type="button" id="mSaveBlockBtn" class="px-4 py-2 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700">${isEdit ? '수정 저장' : '추가'}</button>
+    `;
+    openModal(isEdit ? '문장 블록 수정' : '새 활동·문장 블록 추가', body, footer);
+
+    const ta = document.getElementById('mBlockText');
+    const bSpan = document.getElementById('mBlockBytes');
+    const updateB = () => { bSpan.textContent = `${calcBytes(ta.value)}B (${ta.value.length}자)`; };
+    ta.addEventListener('input', updateB);
+    updateB();
+
+    document.getElementById('mCancelBtn').addEventListener('click', closeModal);
+    document.getElementById('mSaveBlockBtn').addEventListener('click', () => {
+      const title = document.getElementById('mBlockTitle').value.trim() || '추가 활동';
+      const text = ta.value.trim();
+      if (!text) { showToast('생기부 반영 문장을 입력해 주세요.', 'warn'); return; }
+      const included = document.getElementById('mBlockInc').checked;
+      const cat = isHb ? document.getElementById('mBlockCat').value : (included ? '포함(추가)' : '미포함(추가)');
+      const st = getCurrentStudent();
+      recordUndo(st);
+      if (isEdit) {
+        existingBlock.title = title;
+        existingBlock.text = text;
+        existingBlock.included = included;
+        existingBlock.category = cat;
+      } else {
+        st.sections[state.activeArea].push({ id: uid(), category: cat, included, order: st.sections[state.activeArea].length + 1, title, text });
+      }
+      saveLocalState();
+      closeModal();
+      renderAll();
+      showToast(isEdit ? '문장을 수정했습니다.' : '새 활동을 추가했습니다.', 'success');
+    });
+  }
+
+  function openAddPresetModal() {
+    const body = `
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">행발 3대 핵심 영역</label>
+          <select id="mPresetCat" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+            ${HAENGBAL_CATS.map(c => `<option value="${c.key}">${c.label}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">카드 제목</label>
+          <input id="mPresetTitle" type="text" placeholder="예: 꾸준한 학급 봉사"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">추천 문장</label>
+          <textarea id="mPresetText" rows="4" placeholder="누르면 바로 삽입될 행발 문장을 입력하세요."
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"></textarea>
+        </div>
+      </div>
+    `;
+    const footer = `
+      <button type="button" id="mCancelBtn" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+      <button type="button" id="mSavePresetBtn" class="px-4 py-2 text-xs font-bold bg-indigo-600 text-white rounded-lg">프리셋 등록</button>
+    `;
+    openModal('행발 추천 문장 등록', body, footer);
+    document.getElementById('mCancelBtn').addEventListener('click', closeModal);
+    document.getElementById('mSavePresetBtn').addEventListener('click', async () => {
+      const cat = document.getElementById('mPresetCat').value;
+      const title = document.getElementById('mPresetTitle').value.trim();
+      const text = document.getElementById('mPresetText').value.trim();
+      if (!title || !text) { showToast('제목과 문장을 모두 입력해 주세요.', 'warn'); return; }
+      state.haengbalPresets[cat] = state.haengbalPresets[cat] || [];
+      state.haengbalPresets[cat].push({ title, text });
+      saveLocalState();
+      if (state.mode === 'server') {
+        try { await callApi({ action: 'savePresets', presets: state.haengbalPresets }); } catch (e) { /* ignore */ }
+      }
+      closeModal();
+      renderMainEditor();
+      showToast('추천 문장을 등록했습니다.', 'success');
+    });
+  }
+
+  function openCsvModal() {
+    const body = `
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 leading-relaxed">
+          <strong>양식 일괄 수정 흐름:</strong> ① 현재 데이터가 담긴 편집 양식(.csv) 다운로드 → ② 엑셀·구글 시트에서 행 추가·문장 수정·포함여부(O/X) 변경 → ③ 아래 [편집 양식 업로드]로 일괄 반영 (업로드 전 자동 백업 생성)
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" id="mBtnDlTemplate" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+            ① 편집 양식 다운로드 (.csv)
+          </button>
+          <button type="button" id="mBtnUlTemplate" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">
+            ② 수정한 양식 업로드 (.csv)
+          </button>
+        </div>
+        <div class="pt-2 border-t border-slate-200">
+          <button type="button" id="mBtnDlNeis" class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold text-xs">
+            NEIS·시트용 최종본 요약표 내려받기 (.csv · 25명)
+          </button>
+        </div>
+      </div>
+    `;
+    openModal('양식 다운로드 · 일괄 업로드', body, `<button type="button" id="mCloseCsv" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">닫기</button>`);
+    document.getElementById('mCloseCsv').addEventListener('click', closeModal);
+    document.getElementById('mBtnDlTemplate').addEventListener('click', exportTemplateCsv);
+    document.getElementById('mBtnDlNeis').addEventListener('click', exportNeisSummaryCsv);
+    document.getElementById('mBtnUlTemplate').addEventListener('click', () => {
+      document.getElementById('hiddenCsvInput').value = '';
+      document.getElementById('hiddenCsvInput').click();
+    });
+  }
+
+  function openCsvPreviewModal(newStudents) {
+    const oldCount = state.students.reduce((a, s) => a + s.sections.jayul.length + s.sections.jinro.length + s.sections.haengbal.length, 0);
+    const newCount = newStudents.reduce((a, s) => a + s.sections.jayul.length + s.sections.jinro.length + s.sections.haengbal.length, 0);
+    const body = `
+      <div class="space-y-3 text-xs">
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
+          <strong>양식 검증 완료!</strong> 적용 전 현재 상태는 자동으로 백업됩니다.
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-slate-500">불러올 학생 수</div>
+            <div class="text-lg font-extrabold text-slate-900">${newStudents.length}명</div>
+          </div>
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+            <div class="text-slate-500">전체 문장 블록</div>
+            <div class="text-lg font-extrabold text-blue-700">${oldCount} → ${newCount}건</div>
+          </div>
+        </div>
+      </div>
+    `;
+    const footer = `
+      <button type="button" id="mCancelCsv" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+      <button type="button" id="mApplyCsv" class="px-4 py-2 text-xs font-bold bg-emerald-600 text-white rounded-lg">일괄 반영하기</button>
+    `;
+    openModal('양식 업로드 미리보기', body, footer);
+    document.getElementById('mCancelCsv').addEventListener('click', closeModal);
+    document.getElementById('mApplyCsv').addEventListener('click', async () => {
+      pushLocalBackup('CSV 업로드 전 자동 백업');
+      state.students = newStudents;
+      if (!state.students.find(s => s.num === state.selectedNum)) {
+        state.selectedNum = state.students[0].num;
+      }
+      saveLocalState();
+      if (state.mode === 'server') {
+        try {
+          showToast('구글 시트에 일괄 반영 중...', 'info');
+          const res = await callApi({
+            action: 'saveAll',
+            payload: { students: state.students, haengbalPresets: state.haengbalPresets },
+            backupMemo: 'CSV 양식 업로드 전 자동 백업',
+            syncFinalSheet: true
+          });
+          if (res.backups) state.serverBackups = res.backups;
+        } catch (err) {
+          showToast('시트 저장 오류: ' + err.message, 'error');
+        }
+      }
+      closeModal();
+      renderAll();
+      showToast('양식 내용을 성공적으로 반영했습니다.', 'success');
+    });
+  }
+
+  function openBackupModal() {
+    const localBaks = getLocalBackups();
+    const isServer = state.mode === 'server';
+    const body = `
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" id="mBtnDlJson" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
+            전체 JSON 백업 파일 저장
+          </button>
+          <button type="button" id="mBtnUlJson" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">
+            JSON 파일 불러오기 / 초기 적재
+          </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="text-xs font-bold text-slate-800">현재 시점 스냅샷 저장</div>
+          <div class="flex gap-2">
+            <input id="mSnapMemo" type="text" placeholder="예: 1차 검토 완료본" class="flex-1 px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg">
+            <button type="button" id="mBtnCreateSnap" class="px-3 py-1.5 text-xs font-bold bg-emerald-600 text-white rounded-lg">스냅샷 생성</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-2">${isServer ? '구글 시트 백업 이력 (웹앱_백업이력)' : '브라우저 로컬 백업 이력'}</div>
+          <div class="space-y-1.5 max-h-48 overflow-y-auto thin-scroll">
+            ${(isServer ? state.serverBackups : localBaks).map(b => `
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 bg-white text-xs">
+                <div>
+                  <div class="font-bold text-slate-800">${escHtml(b.memo)} <span class="text-slate-400 font-normal">(${b.count}명)</span></div>
+                  <div class="text-[11px] text-slate-500">${escHtml(b.time)}</div>
+                </div>
+                <button type="button" data-restore-id="${escHtml(b.id)}" class="px-2.5 py-1 text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg">복원</button>
+              </div>
+            `).join('') || '<div class="text-xs text-slate-400 py-3 text-center">저장된 스냅샷이 없습니다.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+    openModal('백업 · 복원 관리', body, `<button type="button" id="mCloseBak" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">닫기</button>`);
+    document.getElementById('mCloseBak').addEventListener('click', closeModal);
+
+    document.getElementById('mBtnDlJson').addEventListener('click', () => {
+      const payload = { version: '1.0', exportedAt: new Date().toISOString(), students: state.students, haengbalPresets: state.haengbalPresets };
+      const dt = new Date().toISOString().slice(0, 10);
+      downloadFile(`2026_2-7_생기부_백업_${dt}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('JSON 백업 파일을 내려받았습니다.', 'success');
+    });
+
+    document.getElementById('mBtnUlJson').addEventListener('click', () => {
+      document.getElementById('hiddenJsonInput').value = '';
+      document.getElementById('hiddenJsonInput').click();
+    });
+
+    document.getElementById('mBtnCreateSnap').addEventListener('click', async () => {
+      const memo = document.getElementById('mSnapMemo').value.trim() || '수동 스냅샷';
+      pushLocalBackup(memo);
+      if (isServer) {
+        try {
+          const res = await callApi({ action: 'createBackup', payload: { students: state.students, haengbalPresets: state.haengbalPresets }, memo });
+          if (res.backups) state.serverBackups = res.backups;
+        } catch (e) { showToast('서버 백업 실패: ' + e.message, 'error'); return; }
+      }
+      showToast('스냅샷 백업을 저장했습니다.', 'success');
+      openBackupModal();
+    });
+
+    document.querySelectorAll('[data-restore-id]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const bid = btn.dataset.restoreId;
+        if (isServer) {
+          try {
+            showToast('구글 시트 백업 복원 중...', 'info');
+            const res = await callApi({ action: 'restoreBackup', backupId: bid });
+            if (res.ok) {
+              const loaded = await callApi({ action: 'loadAll' });
+              state.students = loaded.students || [];
+              if (loaded.haengbalPresets) state.haengbalPresets = loaded.haengbalPresets;
+              state.serverBackups = loaded.backups || [];
+              closeModal();
+              renderAll();
+              showToast('백업 시점으로 복원했습니다.', 'success');
+            }
+          } catch (e) { showToast('복원 실패: ' + e.message, 'error'); }
+        } else {
+          const target = getLocalBackups().find(x => x.id === bid);
+          if (target && target.payload) {
+            state.students = deepClone(target.payload.students);
+            if (target.payload.haengbalPresets) state.haengbalPresets = deepClone(target.payload.haengbalPresets);
+            saveLocalState();
+            closeModal();
+            renderAll();
+            showToast('로컬 백업으로 복원했습니다.', 'success');
+          }
+        }
+      });
+    });
+  }
+
+  function openSettingsModal() {
+    const isServer = state.mode === 'server';
+    const body = `
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">현재 모드</label>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동' : '로컬/체험 모드'}</div>
+        </div>
+        ${isServer ? `
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="font-bold text-slate-800">비밀번호 변경</div>
+            <input id="mCurPw" type="password" placeholder="현재 비밀번호" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg">
+            <input id="mNewPw" type="password" placeholder="새 비밀번호 (4자 이상)" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg">
+            <button type="button" id="mBtnChgPw" class="w-full py-2 font-bold bg-slate-900 text-white rounded-lg">비밀번호 변경</button>
+          </div>
+        ` : `<p class="text-slate-500">비밀번호 변경은 Google Apps Script 서버 연동 모드에서 사용할 수 있습니다.</p>`}
+      </div>
+    `;
+    openModal('환경 설정', body, `<button type="button" id="mCloseSet" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">닫기</button>`);
+    document.getElementById('mCloseSet').addEventListener('click', closeModal);
+    const chgBtn = document.getElementById('mBtnChgPw');
+    if (chgBtn) {
+      chgBtn.addEventListener('click', async () => {
+        const cur = document.getElementById('mCurPw').value;
+        const nw = document.getElementById('mNewPw').value;
+        try {
+          const res = await callApi({ action: 'changePassword', currentPassword: cur, newPassword: nw });
+          if (res.ok) { showToast('비밀번호를 변경했습니다.', 'success'); closeModal(); }
+          else showToast(res.message || '변경 실패', 'error');
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+    }
+  }
+
+  function printCurrentStudentSheet() {
+    const st = getCurrentStudent();
+    if (!st) return;
+    const renderPrintSide = (areaKey, areaTitle, badge, isBack) => {
+      const text = compileSectionText(st, areaKey);
+      const b = calcBytes(text);
+      const pct = ((b / 1500) * 100).toFixed(1);
+      const inc = (st.sections[areaKey] || []).filter(x => x.included);
+      const exc = (st.sections[areaKey] || []).filter(x => !x.included);
+      return `
+        <div class="${isBack ? 'print-page-break' : ''}" style="font-family:'Noto Sans KR',sans-serif; padding: 10mm 12mm; min-height: 270mm; display:flex; flex-direction:column; justify-content:space-between; color:#111;">
+          <div>
+            <div style="display:flex; justify-content:space-between; border-bottom:2px solid #1e3a5f; padding-bottom:6px; margin-bottom:12px;">
+              <div>
+                <div style="font-size:11px; color:#555;">2026학년도 태장고등학교 2학년 7반 · 학교생활기록부 초안 확인지</div>
+                <div style="font-size:20px; font-weight:800; color:#1e3a5f;">${areaTitle} <span style="font-size:12px; border:1px solid #1e3a5f; padding:1px 6px; border-radius:3px;">${badge}</span></div>
+              </div>
+              <div style="text-align:right; font-size:12px;">
+                <div><strong>2학년 7반 ${st.num}번 ${escHtml(st.name)}</strong></div>
+                <div style="color:#555;">희망분야: ${escHtml(st.career)}</div>
+                <div style="color:#555;">분량: ${b.toLocaleString()}B / 1,500B (${pct}%)</div>
+              </div>
+            </div>
+            <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. ${areaTitle} 초안</div>
+            <div style="border:1px solid #64748b; border-radius:4px; padding:10px 12px; font-size:13px; line-height:1.65; margin-bottom:10px;">${escHtml(text)}</div>
+            <div style="background:#f3f6fa; border-left:3px solid #1e3a5f; padding:7px 10px; font-size:12px; margin-bottom:12px;">
+              <strong>[1:1 맞교환 안내]</strong> 분량 제한(1,500B)으로 활동 변경은 1:1 맞교환만 가능합니다. 포함 목록에서 빼기(☐) 1개, 미포함 목록에서 넣기(☐) 1개를 체크해 주세요.
+            </div>
+            <div style="font-weight:700; font-size:13px; margin-bottom:4px;">2. 초안에 포함된 활동 (${inc.length}건)</div>
+            <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:12px;">
+              ${inc.map((x, i) => `<tr><td style="border:1px solid #cbd5e1; padding:5px; width:36px; text-align:center;">${i + 1}</td><td style="border:1px solid #cbd5e1; padding:5px;">${escHtml(x.title)}</td><td style="border:1px solid #cbd5e1; padding:5px; width:74px; text-align:center;">☐ 빼기</td></tr>`).join('') || '<tr><td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">없음</td></tr>'}
+            </table>
+            <div style="font-weight:700; font-size:13px; margin-bottom:4px;">3. 초안에 미포함된 활동 (${exc.length}건)</div>
+            <table style="width:100%; border-collapse:collapse; font-size:12px;">
+              ${exc.map((x, i) => `<tr><td style="border:1px solid #cbd5e1; padding:5px; width:36px; text-align:center;">${i + 1}</td><td style="border:1px solid #cbd5e1; padding:5px;">${escHtml(x.title)}</td><td style="border:1px solid #cbd5e1; padding:5px; width:74px; text-align:center;">☐ 넣기</td></tr>`).join('') || '<tr><td style="border:1px solid #cbd5e1; padding:6px; text-align:center;">추가 선택 가능한 미포함 활동이 없습니다.</td></tr>'}
+            </table>
+          </div>
+          <div style="padding-top:12px;">
+            <div style="font-size:12px; margin-bottom:8px;"><strong>기타 수정 요청:</strong> ____________________________________________________________</div>
+            ${isBack
+              ? `<div style="display:flex; justify-content:space-between; border-top:1px dashed #64748b; padding-top:8px; font-size:12px;"><span>☐ 이상 없음 &nbsp;&nbsp; ☐ 수정 요청 있음</span><span>확인일: 2026. 12. ____. &nbsp;&nbsp; 학생 확인(서명): ______________</span></div>`
+              : `<div style="text-align:right; font-size:11px; color:#555;">※ 뒷면(진로활동)까지 확인 후 뒷면 하단에 서명하여 제출해 주세요.</div>`}
+          </div>
+        </div>`;
+    };
+    const area = document.getElementById('printArea');
+    area.innerHTML = renderPrintSide('jayul', '자율·자치활동', '앞면', false) + renderPrintSide('jinro', '진로활동', '뒷면', true);
+    area.classList.remove('hidden');
+    window.print();
+    setTimeout(() => area.classList.add('hidden'), 300);
+  }
+
+  /* ==================== EVENT WIRING ==================== */
+  function checkResumeAvailable() {
+    const saved = safeGetStorage(STORAGE_KEY_DATA);
+    const box = document.getElementById('resumeLocalBox');
+    if (saved) box.classList.remove('hidden');
+    else box.classList.add('hidden');
+  }
+
+  async function checkServerConnection() {
+    const url = document.getElementById('apiUrlInput').value.trim();
+    const stText = document.getElementById('serverStatusText');
+    if (!url || !url.startsWith('https://')) {
+      stText.textContent = 'https:// 로 시작하는 Google Apps Script 웹 앱 URL을 입력해 주세요.';
+      stText.className = 'text-xs text-rose-600 mt-1.5 font-medium';
+      return;
+    }
+    state.apiUrl = url;
+    safeSetStorage(STORAGE_KEY_URL, url);
+    stText.textContent = '서버 연결 확인 중...';
+    stText.className = 'text-xs text-blue-600 mt-1.5 font-medium';
+    try {
+      const res = await callApi({ action: 'status' });
+      if (res.ok) {
+        stText.textContent = `연결 성공 (${res.sheetName || '구글 시트'})`;
+        stText.className = 'text-xs text-emerald-700 mt-1.5 font-bold';
+        if (res.initialized) {
+          document.getElementById('setupPwBox').classList.add('hidden');
+          document.getElementById('loginPwBox').classList.remove('hidden');
+        } else {
+          document.getElementById('loginPwBox').classList.add('hidden');
+          document.getElementById('setupPwBox').classList.remove('hidden');
+        }
+      } else {
+        throw new Error(res.message || '응답 오류');
+      }
+    } catch (err) {
+      stText.textContent = '연결 실패: ' + err.message + ' (Apps Script 배포 권한을 "모든 사용자"로 설정했는지 확인하세요)';
+      stText.className = 'text-xs text-rose-600 mt-1.5 font-medium';
+    }
+  }
+
+  async function loadFromServerAndEnter() {
+    showToast('구글 시트에서 데이터를 불러오는 중...', 'info');
+    const res = await callApi({ action: 'loadAll' });
+    if (!res.ok) throw new Error(res.message || '데이터 로드 실패');
+    state.serverBackups = res.backups || [];
+    enterWorkspace('server', res.students || [], res.haengbalPresets);
+    if (!res.students || !res.students.length) {
+      showToast('시트가 비어 있습니다. [백업·복원]에서 초기 JSON 파일을 올려 주세요!', 'warn');
+    } else {
+      showToast(`${res.students.length}명 데이터를 불러왔습니다.`, 'success');
+    }
+  }
+
+  function wireEvents() {
+    // Saved URL
+    const savedUrl = safeGetStorage(STORAGE_KEY_URL) || DEFAULT_API_URL;
+    if (savedUrl) { document.getElementById('apiUrlInput').value = savedUrl; checkServerConnection(); }
+    checkResumeAvailable();
+
+    document.getElementById('btnCheckServer').addEventListener('click', checkServerConnection);
+
+    document.getElementById('btnSetupPw').addEventListener('click', async () => {
+      const p1 = document.getElementById('setupPw1').value;
+      const p2 = document.getElementById('setupPw2').value;
+      if (p1.length < 4) { showToast('비밀번호는 4자 이상 입력해 주세요.', 'warn'); return; }
+      if (p1 !== p2) { showToast('비밀번호가 서로 일치하지 않습니다.', 'error'); return; }
+      try {
+        const res = await callApi({ action: 'setupPassword', password: p1 });
+        if (!res.ok) { showToast(res.message || '설정 실패', 'error'); return; }
+        state.token = res.token;
+        showToast('초기 비밀번호가 설정되었습니다.', 'success');
+        await loadFromServerAndEnter();
+      } catch (e) { showToast('오류: ' + e.message, 'error'); }
+    });
+
+    document.getElementById('btnLogin').addEventListener('click', async () => {
+      const pw = document.getElementById('loginPwInput').value;
+      try {
+        const res = await callApi({ action: 'login', password: pw });
+        if (!res.ok) { showToast(res.message || '로그인 실패', 'error'); return; }
+        state.token = res.token;
+        await loadFromServerAndEnter();
+      } catch (e) { showToast('오류: ' + e.message, 'error'); }
+    });
+    document.getElementById('loginPwInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('btnLogin').click();
+    });
+
+    document.getElementById('btnStartDemo').addEventListener('click', () => {
+      const demo = createDemoPayload();
+      enterWorkspace('demo', demo.students, demo.haengbalPresets);
+      showToast('가상 샘플 2명으로 체험 모드를 시작했습니다.', 'info');
+    });
+
+    document.getElementById('btnResumeLocal').addEventListener('click', () => {
+      try {
+        const saved = JSON.parse(safeGetStorage(STORAGE_KEY_DATA));
+        enterWorkspace('local', saved.students || [], saved.haengbalPresets);
+        showToast('자동 저장된 작업을 불러왔습니다.', 'success');
+      } catch (e) { showToast('저장된 데이터를 읽을 수 없습니다.', 'error'); }
+    });
+
+    document.getElementById('btnOpenLocalFile').addEventListener('click', () => {
+      document.getElementById('hiddenAnyDataInput').value = '';
+      document.getElementById('hiddenAnyDataInput').click();
+    });
+
+    document.getElementById('hiddenAnyDataInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const parsed = JSON.parse(reader.result);
+            enterWorkspace('local', parsed.students || [], parsed.haengbalPresets);
+            saveLocalState();
+            showToast(`${(parsed.students || []).length}명 JSON 데이터를 불러왔습니다.`, 'success');
+          } else {
+            const students = parseCsvToStudents(reader.result);
+            enterWorkspace('local', students, deepClone(DEFAULT_PRESETS));
+            saveLocalState();
+            showToast(`${students.length}명 CSV 데이터를 불러왔습니다.`, 'success');
+          }
+        } catch (err) { showToast('파일 읽기 오류: ' + err.message, 'error'); }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // In-app JSON import (Backup restore or Initial load to Server)
+    document.getElementById('hiddenJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed.students)) throw new Error('올바른 생기부 백업 JSON이 아닙니다.');
+          pushLocalBackup('JSON 불러오기 전 자동 백업');
+          state.students = parsed.students;
+          if (parsed.haengbalPresets) state.haengbalPresets = parsed.haengbalPresets;
+          state.selectedNum = state.students.length ? state.students[0].num : null;
+          saveLocalState();
+          if (state.mode === 'server') {
+            showToast('구글 시트에 전체 데이터를 적재하는 중...', 'info');
+            const res = await callApi({
+              action: 'saveAll',
+              payload: { students: state.students, haengbalPresets: state.haengbalPresets },
+              backupMemo: 'JSON 불러오기 전 자동 백업',
+              syncFinalSheet: true
+            });
+            if (res.backups) state.serverBackups = res.backups;
+          }
+          closeModal();
+          renderAll();
+          showToast(`${state.students.length}명 데이터를 성공적으로 불러왔습니다.`, 'success');
+        } catch (err) { showToast('JSON 오류: ' + err.message, 'error'); }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // In-app CSV upload
+    document.getElementById('hiddenCsvInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseCsvToStudents(reader.result);
+          openCsvPreviewModal(parsed);
+        } catch (err) { showToast('CSV 오류: ' + err.message, 'error'); }
+      };
+      reader.readAsText(file, 'utf-8');
+    });
+
+    // Sidebar toggle & search & filter
+    document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+      document.getElementById('studentSidebar').classList.toggle('-translate-x-full');
+    });
+    document.getElementById('studentSearch').addEventListener('input', e => {
+      state.searchQuery = e.target.value;
+      renderStudentSidebar();
+    });
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.statusFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = b.dataset.filter === state.statusFilter
+            ? 'filter-btn flex-1 py-1 rounded font-semibold bg-slate-900 text-white'
+            : 'filter-btn flex-1 py-1 rounded font-semibold bg-slate-100 text-slate-600';
+        });
+        renderStudentSidebar();
+      });
+    });
+
+    // Delegated Student Select
+    document.getElementById('studentList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-select-num]');
+      if (!btn) return;
+      state.selectedNum = parseInt(btn.dataset.selectNum, 10);
+      document.getElementById('studentSidebar').classList.add('-translate-x-full');
+      renderAll();
+    });
+
+    // Prev / Next Student
+    document.getElementById('btnPrevStudent').addEventListener('click', () => {
+      const idx = state.students.findIndex(s => s.num === state.selectedNum);
+      if (idx > 0) { state.selectedNum = state.students[idx - 1].num; renderAll(); }
+    });
+    document.getElementById('btnNextStudent').addEventListener('click', () => {
+      const idx = state.students.findIndex(s => s.num === state.selectedNum);
+      if (idx >= 0 && idx < state.students.length - 1) { state.selectedNum = state.students[idx + 1].num; renderAll(); }
+    });
+
+    // Student meta edits
+    document.getElementById('stStatusSelect').addEventListener('change', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.status = e.target.value; saveLocalState(); renderStudentSidebar();
+    });
+    document.getElementById('stCareerInput').addEventListener('change', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.career = e.target.value.trim(); saveLocalState(); renderStudentSidebar();
+    });
+    document.getElementById('stMemoInput').addEventListener('change', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.memo = e.target.value.trim(); saveLocalState();
+    });
+
+    // Area Tabs
+    document.querySelectorAll('.area-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeArea = btn.dataset.area;
+        renderMainEditor();
+      });
+    });
+
+    // Copy / Undo / Reset
+    document.getElementById('btnCopyDraft').addEventListener('click', async () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const text = compileSectionText(st, state.activeArea);
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('NEIS 붙여넣기용으로 복사했습니다.', 'success');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+        showToast('복사 완료!', 'success');
+      }
+    });
+
+    document.getElementById('btnUndoStudent').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const prev = state.undoStack[st.num];
+      if (!prev) { showToast('되돌릴 직전 이력이 없습니다.', 'warn'); return; }
+      const idx = state.students.findIndex(s => s.num === st.num);
+      state.students[idx] = deepClone(prev);
+      delete state.undoStack[st.num];
+      saveLocalState();
+      renderAll();
+      showToast('직전 상태로 되돌렸습니다.', 'info');
+    });
+
+    document.getElementById('btnResetBaseline').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const base = st.baseline && st.baseline[state.activeArea];
+      if (!base) { showToast('저장된 12.08. 초안이 없습니다.', 'warn'); return; }
+      recordUndo(st);
+      const sents = base.split(/(?<=\.)\s+(?![0-9])/).map(s => s.trim()).filter(Boolean);
+      const keptExcluded = (st.sections[state.activeArea] || []).filter(b => !b.included);
+      const restored = sents.map((s, i) => ({
+        id: uid(),
+        category: state.activeArea === 'haengbal' ? HAENGBAL_CATS[Math.min(i, 2)].key : '포함(초안)',
+        included: true,
+        order: i + 1,
+        title: `초안 복원 ${i + 1}`,
+        text: s
+      }));
+      st.sections[state.activeArea] = restored.concat(keptExcluded);
+      saveLocalState();
+      renderAll();
+      showToast('12.08. 초안 상태로 복원했습니다.', 'success');
+    });
+
+    // Delegated block actions
+    ['includedList', 'excludedList', 'haengbalCurrentList'].forEach(id => {
+      document.getElementById(id).addEventListener('click', e => {
+        const btn = e.target.closest('[data-act]');
+        if (!btn) return;
+        handleBlockAction(btn.dataset.act, btn.dataset.bid);
+      });
+    });
+
+    // Clickable 행발 Presets
+    document.getElementById('haengbalPresetGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-preset-cat]');
+      if (!btn) return;
+      const st = getCurrentStudent(); if (!st) return;
+      const cat = btn.dataset.presetCat;
+      const idx = parseInt(btn.dataset.presetIdx, 10);
+      const preset = (state.haengbalPresets[cat] || [])[idx];
+      if (!preset) return;
+      recordUndo(st);
+      st.sections.haengbal.push({
+        id: uid(),
+        category: cat,
+        included: true,
+        order: st.sections.haengbal.length + 1,
+        title: preset.title,
+        text: preset.text
+      });
+      saveLocalState();
+      renderAll();
+      showToast(`'${preset.title}' 문장을 행발에 추가했습니다.`, 'success');
+    });
+
+    // Add buttons
+    document.getElementById('btnAddIncluded').addEventListener('click', () => openBlockModal(null, true));
+    document.getElementById('btnAddExcluded').addEventListener('click', () => openBlockModal(null, false));
+    document.getElementById('btnAddHaengbalBlock').addEventListener('click', () => openBlockModal(null, true));
+    document.getElementById('btnAddPreset').addEventListener('click', openAddPresetModal);
+
+    // Top bar actions
+    document.getElementById('btnSaveServer').addEventListener('click', async () => {
+      const st = getCurrentStudent(); if (!st) return;
+      if (state.mode === 'server') {
+        try {
+          showToast(`${st.num}번 ${st.name} 시트 저장 중...`, 'info');
+          const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: true });
+          if (res.ok) showToast(res.message || '구글 시트에 저장했습니다.', 'success');
+          else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+      } else {
+        saveLocalState();
+        pushLocalBackup(`${st.num}번 ${st.name} 수정 저장`);
+        showToast('브라우저에 안전하게 백업 저장했습니다.', 'success');
+      }
+    });
+
+    document.getElementById('btnCsvMenu').addEventListener('click', openCsvModal);
+    document.getElementById('btnBackupMenu').addEventListener('click', openBackupModal);
+    document.getElementById('btnPrintSheet').addEventListener('click', printCurrentStudentSheet);
+    document.getElementById('btnSettings').addEventListener('click', openSettingsModal);
+    document.getElementById('btnLogout').addEventListener('click', logoutToAuth);
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    document.getElementById('modalOverlay').addEventListener('click', e => {
+      if (e.target.id === 'modalOverlay') closeModal();
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', wireEvents);
+})();
+</script>
+</body>
+</html>
