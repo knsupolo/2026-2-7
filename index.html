@@ -329,6 +329,11 @@
                     class="px-2.5 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs">
                     📋 3영역 통합 점검 복사
                   </button>
+                  <button id="btnRunAiAllAreas" type="button"
+                    class="ai-direct-btn hidden px-2 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                    title="등록된 Gemini API로 바로 3영역 통합 점검을 실행합니다 (이름 중간 '*' 마스킹)">
+                    ⚡ 바로 점검
+                  </button>
                   <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-extrabold flex items-center justify-center" data-help-key="all" title="사용법 보기">?</button>
                 </div>
                 <div class="inline-flex items-center gap-0.5">
@@ -336,29 +341,40 @@
                     class="px-2.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-xs">
                     🔍 수정본 재분석 프롬프트 복사
                   </button>
+                  <button id="btnRunAiReanalysis" type="button"
+                    class="ai-direct-btn hidden px-2 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                    title="등록된 Gemini API로 바로 수정본 재분석을 실행합니다 (이름 중간 '*' 마스킹)">
+                    ⚡ 바로 재분석
+                  </button>
                   <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-extrabold flex items-center justify-center" data-help-key="reanalysis" title="사용법 보기">?</button>
                 </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <!-- Left: AI Review Feedback Log -->
-              <div class="xl:col-span-5 flex flex-col space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+              <div class="lg:col-span-5 flex flex-col space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-xs font-extrabold text-slate-900">🗂️ AI 점검 · 재분석 결과 기록함</span>
                   <span id="reviewLogSavedAt" class="text-[10px] text-slate-500">저장된 기록 없음</span>
                 </div>
-                <textarea id="reviewLogTextarea" rows="12"
-                  placeholder="위 [📋 3영역 통합 점검 복사] 또는 [🔍 수정본 재분석 프롬프트 복사]를 AI에 돌려 받은 피드백(중복 지적·보완점 등)을 여기에 붙여넣고 저장하세요.&#10;&#10;오른쪽의 자율·진로·행발 실제 문장과 나란히 대조하며 수정할 수 있습니다."
+                <textarea id="reviewLogTextarea" rows="13"
+                  placeholder="위 [📋 3영역 통합 점검 복사] 또는 [🔍 수정본 재분석 프롬프트 복사]를 AI에 돌려 받은 피드백([자율 최종안]/[진로 최종안]/[행발 최종안] 포함)을 여기에 붙여넣고 저장하세요.&#10;&#10;저장 후 아래 [⚡ 3영역 최종안 자동 분리 · 일괄 반영]을 누르면 3개 영역을 한 번에 담임 최종본에 반영할 수 있습니다."
                   class="w-full flex-1 p-3 rounded-lg bg-white border border-slate-300 focus:border-indigo-500 focus:outline-none text-xs leading-relaxed text-slate-800"></textarea>
-                <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
                   <button id="btnClearReviewLog" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">비우기</button>
-                  <button id="btnSaveReviewLog" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs">점검 결과 저장 (시트 동기화)</button>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="btnParseAndApply3Areas" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs"
+                      title="기록함 텍스트에서 [자율 최종안], [진로 최종안], [행발 최종안]을 자동 추출해 미리보기 후 일괄 반영합니다">
+                      ⚡ 3영역 최종안 자동 분리 · 일괄 반영
+                    </button>
+                    <button id="btnSaveReviewLog" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs">점검 결과 저장</button>
+                  </div>
                 </div>
               </div>
 
               <!-- Right: 3-Area Simultaneous Cards -->
-              <div class="xl:col-span-7 space-y-3" id="overviewThreeCards"></div>
+              <div class="lg:col-span-7 space-y-3" id="overviewThreeCards"></div>
             </div>
           </div>
 
@@ -390,21 +406,26 @@
             <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 gap-1">
               <button id="btnModeBlocks" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition bg-white text-slate-900 shadow-xs">
-                🧩 블록 조합안
+                🧩 원본 (블록 조합안)
               </button>
               <button id="btnModeConverted" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1">
                 <span>📝 원문 변환 결과</span>
                 <span id="convertedSavedDot" class="hidden w-2 h-2 rounded-full bg-amber-500"></span>
               </button>
+              <button id="btnModePolished" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                <span>🤖 문장 다듬기 결과</span>
+                <span id="polishedSavedDot" class="hidden w-2 h-2 rounded-full bg-violet-500"></span>
+              </button>
+              <button id="btnModeCompare" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900">
+                ⚖️ 3개 비교 · 확정
+              </button>
               <button id="btnModeFinal" type="button"
                 class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1">
                 <span>✍️ 담임 최종본</span>
                 <span id="finalSavedDot" class="hidden w-2 h-2 rounded-full bg-indigo-500"></span>
-              </button>
-              <button id="btnModeCompare" type="button"
-                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900">
-                ⚖️ 3개 나란히 비교
               </button>
             </div>
 
@@ -414,12 +435,22 @@
                   class="px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg transition">
                   📝 적립 원문 → NEIS 변환 복사
                 </button>
+                <button id="btnRunAiRaw" type="button"
+                  class="ai-direct-btn hidden px-2 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                  title="등록된 Gemini API로 바로 NEIS 문장 변환을 실행합니다 (이름 중간 '*' 마스킹)">
+                  ⚡ 바로 변환
+                </button>
                 <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold flex items-center justify-center" data-help-key="raw" title="사용법 보기">?</button>
               </div>
               <div class="inline-flex items-center gap-0.5">
                 <button id="btnCopyAiPolishPrompt" type="button"
                   class="px-2.5 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs">
                   🤖 AI 문장 다듬기 복사
+                </button>
+                <button id="btnRunAiPolish" type="button"
+                  class="ai-direct-btn hidden px-2 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                  title="등록된 Gemini API로 바로 문장 다듬기를 실행합니다 (이름 중간 '*' 마스킹)">
+                  ⚡ 바로 다듬기
                 </button>
                 <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-extrabold flex items-center justify-center" data-help-key="polish" title="사용법 보기">?</button>
               </div>
@@ -445,8 +476,16 @@
 
             <div id="convertedModeActions" class="hidden flex flex-wrap items-center gap-1.5">
               <button id="btnSaveConverted" type="button" class="px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition">변환 결과 저장</button>
-              <button id="btnSendConvertedToFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">담임 최종본으로 보내기 →</button>
+              <button id="btnGoCompareFromConverted" type="button" class="px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">⚖️ 저장 후 3개 비교</button>
+              <button id="btnSendConvertedToFinal" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">바로 최종본 확정</button>
               <button id="btnClearConverted" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">비우기</button>
+            </div>
+
+            <div id="polishedModeActions" class="hidden flex flex-wrap items-center gap-1.5">
+              <button id="btnSavePolished" type="button" class="px-3 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition">다듬기 결과 저장</button>
+              <button id="btnGoCompareFromPolished" type="button" class="px-3 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">⚖️ 저장 후 3개 비교</button>
+              <button id="btnSendPolishedToFinal" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">바로 최종본 확정</button>
+              <button id="btnClearPolished" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">비우기</button>
             </div>
 
             <div id="finalModeActions" class="hidden flex flex-wrap items-center gap-1.5">
@@ -477,10 +516,21 @@
             </div>
           </div>
 
+          <!-- AI Polished Draft Box (NEW: separate from Final Override) -->
+          <div id="polishedDraftBox" class="hidden space-y-2">
+            <textarea id="polishedDraftTextarea" rows="5"
+              placeholder="[🤖 AI 문장 다듬기 복사]를 AI에 붙여넣어 받은 결과를 여기에 저장하세요. 저장 후 [⚖️ 3개 비교 · 확정]에서 원본·원문변환본과 차이점을 색상과 코멘트로 비교한 뒤 최종본으로 확정할 수 있습니다."
+              class="w-full p-3.5 rounded-lg bg-violet-50/30 border-2 border-violet-200 focus:border-violet-500 focus:bg-white focus:outline-none text-sm leading-relaxed text-slate-900"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>※ AI 문장 다듬기 결과를 보관하는 공간입니다. [⚖️ 저장 후 3개 비교]를 누르면 원본과 바뀐 부분을 색상·코멘트로 바로 비교합니다.</span>
+              <span id="polishedDiffBadge" class="font-semibold text-violet-700"></span>
+            </div>
+          </div>
+
           <!-- Final Override Box -->
           <div id="finalOverrideBox" class="hidden space-y-2">
             <textarea id="finalOverrideTextarea" rows="5"
-              placeholder="[🤖 AI 문장 다듬기 복사]로 다듬은 문장을 여기에 붙여넣고 직접 손본 뒤 [최종본 저장 · 확정]을 누르세요."
+              placeholder="[⚖️ 3개 비교 · 확정]에서 선택한 최종 문장이 여기에 확정됩니다. 필요 시 마지막 미세 수정 후 [최종본 저장 · 확정]을 누르세요."
               class="w-full p-3.5 rounded-lg bg-indigo-50/30 border-2 border-indigo-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm leading-relaxed text-slate-900"></textarea>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
               <span id="finalUnsavedHint">※ 수정 후 [최종본 저장 · 확정]을 누르면 브라우저 및 구글 시트 「최종안(12.08.)」에 즉시 반영됩니다.</span>
@@ -488,10 +538,18 @@
             </div>
           </div>
 
-          <!-- 3-Way Side-by-Side Comparison View -->
+          <!-- 3-Way Side-by-Side Comparison View with Color Diff & Auto-Comments -->
           <div id="threeWayCompareBox" class="hidden space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
-              <span><strong>⚖️ 3개 버전 나란히 비교</strong> — 원본(블록 조합안), 원문 변환 결과, AI 문장 다듬기(담임 최종본)를 한눈에 비교하고 원하는 문장을 최종본으로 채택하세요.</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <strong>⚖️ 3개 버전 차이점 비교 · 최종본 확정</strong>
+                <span class="text-[11px] inline-flex items-center gap-1"><span class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 font-semibold">추가·수정됨</span></span>
+                <span class="text-[11px] inline-flex items-center gap-1"><span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 line-through">원본에서 빠짐</span></span>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-700 cursor-pointer select-none">
+                <input id="chkCompareDiff" type="checkbox" checked class="rounded border-slate-300 text-indigo-600">
+                <span>색상 차이 표시</span>
+              </label>
             </div>
             <div id="threeWayCompareGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3"></div>
           </div>
@@ -736,7 +794,7 @@
       badgeCls: 'bg-violet-500 text-white',
       title: '🤖 AI 문장 다듬기 복사',
       when: '지금 보는 영역(자율·진로·행발 중 1개) 문장이 어색하거나 바이트(1500B/900B)가 넘쳐서 진로에 맞게 줄이고 다듬고 싶을 때 사용합니다.',
-      how: '복사 후 AI에 붙여넣기 → 완성 문장을 [✍️ 담임 최종본] 칸에 입력·저장'
+      how: '복사 후 AI에 붙여넣기 → 결과를 [🤖 문장 다듬기 결과] 칸에 저장 후 [⚖️ 3개 비교 · 확정]에서 최종본 확정'
     },
     all: {
       badge: '선택 · 3영역 모두 작성 후',
@@ -784,7 +842,9 @@
     serverBackups: [],
     selectedNum: null,
     activeArea: 'jayul', // 'jayul' | 'jinro' | 'haengbal' | 'overview'
-    draftViewMode: 'blocks', // 'blocks' | 'converted' | 'final' | 'compare'
+    draftViewMode: 'blocks', // 'blocks' | 'converted' | 'polished' | 'final' | 'compare'
+    showCompareDiff: true,
+    aiConfig: { hasApiKey: false, model: 'gemini-2.5-flash' },
     hasUnsavedServerEdits: false,
     analysisExpanded: true,
     searchQuery: '',
@@ -816,6 +876,10 @@
     out.convertedDraft.jayul = String(out.convertedDraft.jayul || '');
     out.convertedDraft.jinro = String(out.convertedDraft.jinro || '');
     out.convertedDraft.haengbal = String(out.convertedDraft.haengbal || '');
+    out.polishedDraft = out.polishedDraft || { jayul: '', jinro: '', haengbal: '' };
+    out.polishedDraft.jayul = String(out.polishedDraft.jayul || '');
+    out.polishedDraft.jinro = String(out.polishedDraft.jinro || '');
+    out.polishedDraft.haengbal = String(out.polishedDraft.haengbal || '');
     out.reviewLog = (out.reviewLog && typeof out.reviewLog === 'object')
       ? { text: String(out.reviewLog.text || ''), updatedAt: String(out.reviewLog.updatedAt || '') }
       : { text: '', updatedAt: '' };
@@ -829,9 +893,13 @@
     const shortGc = String(m.gradeClass || '2학년 7반').replace(/학년\s*/g, '-').replace(/반/g, '').trim();
     document.getElementById('authSubtitle').textContent = `${m.year} ${m.school} ${m.gradeClass}`;
     document.getElementById('headerClassTitle').textContent = `${shortGc} 생기부 통합 관리`;
-    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.1`;
+    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.2`;
     const linkedLbl = document.getElementById('linkedAppBtnLabel');
     if (linkedLbl) linkedLbl.textContent = `📝 ${(m.linkedAppName || DEFAULT_LINKED_APP_NAME)} 이동`;
+    const showAiBtns = (state.mode === 'server' && state.aiConfig && state.aiConfig.hasApiKey);
+    document.querySelectorAll('.ai-direct-btn').forEach(b => {
+      if (showAiBtns) b.classList.remove('hidden'); else b.classList.add('hidden');
+    });
   }
 
   function calcBytes(text) {
@@ -1687,6 +1755,17 @@ ${h}
     }
   }
 
+  function getCrossDuplicateList(st) {
+    const obj = scanCrossAreaDuplicates(st);
+    const set = new Set();
+    if (obj && typeof obj === 'object') {
+      ['jayulHaengbal', 'jayulJinro', 'jinroHaengbal'].forEach(k => {
+        (obj[k] || []).forEach(w => { if (w) set.add(w); });
+      });
+    }
+    return Array.from(set);
+  }
+
   function highlightCrossKeywords(text, keywords) {
     let safe = escHtml(text || '');
     if (!keywords || !keywords.length) return safe;
@@ -1698,41 +1777,140 @@ ${h}
     return safe;
   }
 
+  function computeWordDiff(baseText, targetText) {
+    const a = String(baseText || '').trim().split(/\s+/).filter(Boolean);
+    const b = String(targetText || '').trim().split(/\s+/).filter(Boolean);
+    if (!a.length || !b.length) return { baseHtml: escHtml(baseText || ''), targetHtml: escHtml(targetText || '') };
+    const m = a.length, n = b.length;
+    // Guard memory for very long inputs
+    if (m * n > 90000) {
+      const aSet = new Set(a);
+      const bSet = new Set(b);
+      return {
+        baseHtml: a.map(w => bSet.has(w) ? escHtml(w) : `<span class="bg-rose-100 text-rose-800 line-through px-0.5 rounded">${escHtml(w)}</span>`).join(' '),
+        targetHtml: b.map(w => aSet.has(w) ? escHtml(w) : `<span class="bg-emerald-100 text-emerald-900 font-semibold px-0.5 rounded">${escHtml(w)}</span>`).join(' ')
+      };
+    }
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (a[i] === b[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+        else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+    const baseParts = [];
+    const targetParts = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) {
+        baseParts.push(escHtml(a[i]));
+        targetParts.push(escHtml(b[j]));
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        baseParts.push(`<span class="bg-rose-100 text-rose-800 line-through px-0.5 rounded">${escHtml(a[i])}</span>`);
+        i++;
+      } else {
+        targetParts.push(`<span class="bg-emerald-100 text-emerald-900 font-semibold px-0.5 rounded">${escHtml(b[j])}</span>`);
+        j++;
+      }
+    }
+    while (i < m) { baseParts.push(`<span class="bg-rose-100 text-rose-800 line-through px-0.5 rounded">${escHtml(a[i++])}</span>`); }
+    while (j < n) { targetParts.push(`<span class="bg-emerald-100 text-emerald-900 font-semibold px-0.5 rounded">${escHtml(b[j++])}</span>`); }
+    return { baseHtml: baseParts.join(' '), targetHtml: targetParts.join(' ') };
+  }
+
+  function buildComparisonComments(baseText, targetText, area) {
+    const comments = [];
+    const lim = getLimit(area);
+    const bBase = calcBytes(baseText);
+    const bTgt = calcBytes(targetText);
+    if (!String(targetText || '').trim()) return comments;
+
+    const diffB = bTgt - bBase;
+    if (bBase > 0) {
+      const sign = diffB > 0 ? `+${diffB}B 증가` : (diffB < 0 ? `${diffB}B 축소` : '분량 동일');
+      const overFixed = (bBase > lim.max && bTgt <= lim.max) ? ' · 초과 해소 ✓' : (bTgt > lim.max ? ' · 초과 주의 ⚠' : (bTgt >= lim.min ? ' · 권장 적정 ✓' : ' · 분량 보강 권장'));
+      comments.push(`📏 원본 대비 <strong>${sign}</strong>${overFixed}`);
+    }
+
+    const wBase = scanNeisWarnings(baseText);
+    const wTgt = scanNeisWarnings(targetText);
+    if (wBase.length > wTgt.length) {
+      comments.push(`🛡️ 금지어 <strong>${wBase.length - wTgt.length}건 해소됨 ✓</strong>`);
+    } else if (wTgt.length > 0) {
+      comments.push(`⚠️ 금지어 <strong>${wTgt.length}건 확인 필요</strong> (${escHtml(wTgt.slice(0, 3).join(', '))})`);
+    } else {
+      comments.push(`🛡️ NEIS 금지어 0건 ✓`);
+    }
+
+    const sBase = String(baseText || '').split(/[.!?]+/).filter(x => x.trim()).length;
+    const sTgt = String(targetText || '').split(/[.!?]+/).filter(x => x.trim()).length;
+    const baseStems = new Set(extractContentStems(baseText));
+    const tgtStems = new Set(extractContentStems(targetText));
+    const added = [];
+    const removed = [];
+    tgtStems.forEach(w => { if (!baseStems.has(w) && w.length >= 2) added.push(w); });
+    baseStems.forEach(w => { if (!tgtStems.has(w) && w.length >= 2) removed.push(w); });
+
+    let kwLine = `✏️ 문장 ${sBase}개 → ${sTgt}개`;
+    if (added.length) kwLine += ` · 강조어: <span class="text-emerald-800 font-semibold">${escHtml(added.slice(0, 3).join(', '))}</span>`;
+    if (removed.length) kwLine += ` · 생략어: <span class="text-rose-700">${escHtml(removed.slice(0, 3).join(', '))}</span>`;
+    comments.push(kwLine);
+    return comments;
+  }
+
   function renderThreeWayCompare(st, area) {
     const lim = getLimit(area);
     const compiled = compileSectionText(st, area);
     const converted = String((st.convertedDraft && st.convertedDraft[area]) || '');
-    const finalTxt = String((st.finalOverride && st.finalOverride[area]) || '');
+    const polished = String((st.polishedDraft && st.polishedDraft[area]) || '');
+    const currentFinal = String((st.finalOverride && st.finalOverride[area]) || '').trim();
+    const useDiff = !!state.showCompareDiff;
+
+    const diffConv = (useDiff && compiled.trim() && converted.trim()) ? computeWordDiff(compiled, converted) : null;
+    const diffPol = (useDiff && compiled.trim() && polished.trim()) ? computeWordDiff(compiled, polished) : null;
+    // Show deletions on base card against polished (if exists) else converted
+    const baseDiffHtml = (diffPol ? diffPol.baseHtml : (diffConv ? diffConv.baseHtml : escHtml(compiled)));
+
     const cols = [
       {
         key: 'blocks',
         title: '① 원본 (블록 조합안)',
-        badge: '자동 조합',
+        badge: currentFinal && currentFinal === compiled.trim() ? '✅ 현재 최종본' : '비교 기준',
         tone: 'border-slate-200 bg-slate-50/70',
         headerCls: 'bg-slate-100 text-slate-800',
         text: compiled,
+        renderedHtml: compiled.trim() ? baseDiffHtml : '',
+        comments: compiled.trim() ? [
+          `📏 기준 분량: <strong>${calcBytes(compiled).toLocaleString()}B</strong> (${calcBytes(compiled) > lim.max ? '초과 ⚠' : '기준선'})`,
+          diffPol ? '🔍 분홍색 취소선은 <strong>③ 문장 다듬기</strong>에서 덜어낸 부분입니다.' : (diffConv ? '🔍 분홍색 취소선은 <strong>② 원문 변환</strong>에서 덜어낸 부분입니다.' : '💡 ② 또는 ③을 저장하면 바뀐 부분이 색상으로 표시됩니다.')
+        ] : [],
         empty: '(포함된 블록이 없습니다)',
-        actionLabel: '이 원본을 최종본으로 채택'
+        actionLabel: '✅ 이 원본으로 최종본 확정'
       },
       {
         key: 'converted',
-        title: '② 원문 변환 결과',
-        badge: 'NEIS 문체 변환',
+        title: '② 적립 원문 변환 결과',
+        badge: currentFinal && currentFinal === converted.trim() ? '✅ 현재 최종본' : 'NEIS 문체 변환',
         tone: 'border-amber-200 bg-amber-50/30',
         headerCls: 'bg-amber-100 text-amber-900',
         text: converted,
-        empty: '(아직 저장된 원문 변환 결과가 없습니다. [📝 원문 변환 결과] 탭에서 붙여넣어 저장하세요.)',
-        actionLabel: '이 변환본을 최종본으로 채택'
+        renderedHtml: converted.trim() ? (diffConv ? diffConv.targetHtml : escHtml(converted)) : '',
+        comments: buildComparisonComments(compiled, converted, area),
+        empty: '(아직 저장된 원문 변환 결과가 없습니다. [📝 원문 변환 결과] 탭에서 입력·저장하세요.)',
+        actionLabel: '✅ 이 변환본으로 최종본 확정'
       },
       {
-        key: 'final',
-        title: '③ AI 문장 다듬기 · 담임 최종본',
-        badge: finalTxt.trim() ? '현재 최종 반영 중' : '미작성',
-        tone: 'border-indigo-300 bg-indigo-50/30',
-        headerCls: 'bg-indigo-100 text-indigo-900',
-        text: finalTxt,
-        empty: '(아직 저장된 담임 최종본이 없습니다. AI 문장 다듬기 결과를 입력하거나 왼쪽 두 버전 중 하나를 채택하세요.)',
-        actionLabel: '담임 최종본 직접 수정하기'
+        key: 'polished',
+        title: '③ AI 문장 다듬기 결과',
+        badge: currentFinal && currentFinal === polished.trim() ? '✅ 현재 최종본' : '진로 맞춤 다듬기',
+        tone: 'border-violet-300 bg-violet-50/30',
+        headerCls: 'bg-violet-100 text-violet-900',
+        text: polished,
+        renderedHtml: polished.trim() ? (diffPol ? diffPol.targetHtml : escHtml(polished)) : '',
+        comments: buildComparisonComments(compiled, polished, area),
+        empty: '(아직 저장된 문장 다듬기 결과가 없습니다. [🤖 문장 다듬기 결과] 탭에서 입력·저장하세요.)',
+        actionLabel: '✅ 이 다듬기본으로 최종본 확정'
       }
     ];
 
@@ -1746,16 +1924,21 @@ ${h}
         <div class="rounded-xl border ${c.tone} flex flex-col overflow-hidden">
           <div class="px-3 py-2 ${c.headerCls} flex items-center justify-between gap-1">
             <span class="text-xs font-extrabold">${c.title}</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/80">${c.badge}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/85">${c.badge}</span>
           </div>
           <div class="px-3 py-1.5 border-b border-slate-200/70 bg-white flex items-center justify-between text-[11px]">
             <span class="font-mono font-bold ${over ? 'text-rose-600' : 'text-slate-700'}">${b.toLocaleString()}B / ${lim.max.toLocaleString()}B (${pct}%)</span>
             ${neisW.length ? `<span class="text-rose-600 font-bold">금지어 ${neisW.length}건</span>` : `<span class="text-emerald-700 font-semibold">금지어 없음</span>`}
           </div>
-          <div class="p-3 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap flex-1 min-h-[150px] max-h-[300px] overflow-y-auto thin-scroll bg-white/70">${c.text.trim() ? escHtml(c.text) : `<span class="text-slate-400">${c.empty}</span>`}</div>
+          ${c.comments.length ? `
+            <div class="px-3 py-2 bg-slate-50/90 border-b border-slate-200/70 space-y-0.5 text-[11px] text-slate-700 leading-snug">
+              ${c.comments.map(cm => `<div>${cm}</div>`).join('')}
+            </div>
+          ` : ''}
+          <div class="p-3 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap flex-1 min-h-[150px] max-h-[300px] overflow-y-auto thin-scroll bg-white/80">${c.text.trim() ? c.renderedHtml : `<span class="text-slate-400">${c.empty}</span>`}</div>
           <div class="p-2 bg-white border-t border-slate-200/70 flex justify-end">
-            <button type="button" data-compare-adopt="${c.key}" ${c.key !== 'final' && !c.text.trim() ? 'disabled' : ''}
-              class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition ${c.key === 'final' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-40'}">
+            <button type="button" data-compare-finalize="${c.key}" ${!c.text.trim() ? 'disabled' : ''}
+              class="px-3 py-1.5 text-[11px] font-bold rounded-lg transition bg-indigo-600 hover:bg-indigo-700 text-white disabled:opacity-40 shadow-xs">
               ${c.actionLabel}
             </button>
           </div>
@@ -1764,8 +1947,7 @@ ${h}
   }
 
   function renderOverviewTab(st) {
-    const crossDups = scanCrossAreaDuplicates(st);
-    const crossKeywords = crossDups.map(d => d.word);
+    const crossKeywords = getCrossDuplicateList(st);
     const areas = [
       { key: 'jayul', name: '자율·자치활동', badge: '앞면 공개' },
       { key: 'jinro', name: '진로활동', badge: '뒷면 공개' },
@@ -1822,7 +2004,7 @@ ${h}
             <div class="flex items-center gap-2">
               <span class="text-xs font-extrabold text-slate-900">${a.name}</span>
               <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${b.toLocaleString()}B / ${lim.max.toLocaleString()}B</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isFinal ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">${isFinal ? '최종본' : '조합안'}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isFinal ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">${isFinal ? '담임 최종본' : '블록 조합안'}</span>
             </div>
             <button type="button" data-jump-area="${a.key}" class="px-2.5 py-1 text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
               이 영역 수정하기 ↗
@@ -1862,7 +2044,7 @@ ${h}
       if (b > lim.max) totalWarns++;
       totalWarns += scanNeisWarnings(txt).length;
     });
-    const crossCount = scanCrossAreaDuplicates(st).length;
+    const crossCount = getCrossDuplicateList(st).length;
     const ovWarn = document.getElementById('tabOverviewWarn');
     if (ovWarn) ovWarn.textContent = (totalWarns + crossCount) > 0 ? `점검 ${totalWarns + crossCount}건` : '양호 ✓';
 
@@ -1892,16 +2074,19 @@ ${h}
     const lim = getLimit(state.activeArea);
     const compiledText = compileSectionText(st, state.activeArea);
     const savedConverted = String((st.convertedDraft && st.convertedDraft[state.activeArea]) || '');
+    const savedPolished = String((st.polishedDraft && st.polishedDraft[state.activeArea]) || '');
     const savedFinal = String((st.finalOverride && st.finalOverride[state.activeArea]) || '');
     const isFinalSaved = !!savedFinal.trim();
     const isConvertedSaved = !!savedConverted.trim();
+    const isPolishedSaved = !!savedPolished.trim();
     const vm = state.draftViewMode;
 
     const modeBtnMap = [
       ['btnModeBlocks', 'blocks', 'bg-white text-slate-900 shadow-xs'],
       ['btnModeConverted', 'converted', 'bg-amber-500 text-white shadow-xs'],
-      ['btnModeFinal', 'final', 'bg-indigo-600 text-white shadow-xs'],
-      ['btnModeCompare', 'compare', 'bg-slate-900 text-white shadow-xs']
+      ['btnModePolished', 'polished', 'bg-violet-600 text-white shadow-xs'],
+      ['btnModeCompare', 'compare', 'bg-slate-900 text-white shadow-xs'],
+      ['btnModeFinal', 'final', 'bg-indigo-600 text-white shadow-xs']
     ];
     modeBtnMap.forEach(([id, key, actCls]) => {
       const el = document.getElementById(id);
@@ -1914,6 +2099,8 @@ ${h}
     if (isFinalSaved) dot.classList.remove('hidden'); else dot.classList.add('hidden');
     const cDot = document.getElementById('convertedSavedDot');
     if (isConvertedSaved) cDot.classList.remove('hidden'); else cDot.classList.add('hidden');
+    const pDot = document.getElementById('polishedSavedDot');
+    if (isPolishedSaved) pDot.classList.remove('hidden'); else pDot.classList.add('hidden');
 
     const pill = document.getElementById('activeSourcePill');
     if (isFinalSaved) {
@@ -1924,9 +2111,8 @@ ${h}
       pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
     }
 
-    // Toggle editor mode panels
-    ['blockModeActions', 'convertedModeActions', 'finalModeActions'].forEach(id => document.getElementById(id).classList.add('hidden'));
-    ['compiledTextBox', 'convertedDraftBox', 'finalOverrideBox', 'threeWayCompareBox'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['blockModeActions', 'convertedModeActions', 'polishedModeActions', 'finalModeActions'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['compiledTextBox', 'convertedDraftBox', 'polishedDraftBox', 'finalOverrideBox', 'threeWayCompareBox'].forEach(id => document.getElementById(id).classList.add('hidden'));
     document.getElementById('draftMetaRow').classList.remove('hidden');
     document.getElementById('byteProgressWrap').classList.remove('hidden');
 
@@ -1936,15 +2122,24 @@ ${h}
       document.getElementById('neisWarningBox').classList.add('hidden');
       document.getElementById('dupWarningBox').classList.add('hidden');
       document.getElementById('threeWayCompareBox').classList.remove('hidden');
+      document.getElementById('chkCompareDiff').checked = !!state.showCompareDiff;
       renderThreeWayCompare(st, state.activeArea);
     } else if (vm === 'converted') {
-      document.getElementById('draftSectionLabel').textContent = `${lim.label} 원문 변환 결과`;
+      document.getElementById('draftSectionLabel').textContent = `${lim.label} 적립 원문 변환 결과`;
       document.getElementById('convertedModeActions').classList.remove('hidden');
       document.getElementById('convertedDraftBox').classList.remove('hidden');
       const cta = document.getElementById('convertedDraftTextarea');
       cta.value = savedConverted;
       document.getElementById('convertedDiffBadge').textContent = isConvertedSaved ? '저장된 변환본 있음' : '아직 저장된 변환본 없음';
       updateDraftMeterAndWarnings(cta.value, state.activeArea);
+    } else if (vm === 'polished') {
+      document.getElementById('draftSectionLabel').textContent = `${lim.label} AI 문장 다듬기 결과`;
+      document.getElementById('polishedModeActions').classList.remove('hidden');
+      document.getElementById('polishedDraftBox').classList.remove('hidden');
+      const pta = document.getElementById('polishedDraftTextarea');
+      pta.value = savedPolished;
+      document.getElementById('polishedDiffBadge').textContent = isPolishedSaved ? '저장된 다듬기본 있음' : '아직 저장된 다듬기본 없음';
+      updateDraftMeterAndWarnings(pta.value, state.activeArea);
     } else if (vm === 'final') {
       document.getElementById('draftSectionLabel').textContent = `${lim.label} 담임 최종본`;
       document.getElementById('finalModeActions').classList.remove('hidden');
@@ -1954,7 +2149,7 @@ ${h}
       document.getElementById('finalDiffBadge').textContent = isFinalSaved ? '저장된 최종본 적용 중' : '아직 저장된 최종본 없음';
       updateDraftMeterAndWarnings(ta.value, state.activeArea);
     } else {
-      document.getElementById('draftSectionLabel').textContent = `${lim.label} 블록 조합안`;
+      document.getElementById('draftSectionLabel').textContent = `${lim.label} 원본 (블록 조합안)`;
       document.getElementById('blockModeActions').classList.remove('hidden');
       document.getElementById('compiledTextBox').classList.remove('hidden');
       document.getElementById('compiledTextBox').textContent = compiledText || '(포함된 문장이 없습니다. 아래 목록에서 문장을 넣거나 [📥 활동 자료 적립]으로 자료를 올려 주세요.)';
@@ -2917,7 +3112,7 @@ ${h}
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">현재 모드</label>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.1)' : '로컬/체험 모드 (v4.1)'}</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.2)' : '로컬/체험 모드 (v4.2)'}</div>
         </div>
 
         <!-- Class Metadata & Linked App URL -->
@@ -2948,6 +3143,30 @@ ${h}
         </div>
 
         ${isServer ? `
+          <!-- Optional Google AI Studio API Key (Stored ONLY in Apps Script) -->
+          <div class="p-3.5 rounded-xl bg-violet-50/70 border border-violet-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-violet-900">🤖 Google AI Studio API 키 선택 연동</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${state.aiConfig && state.aiConfig.hasApiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                ${state.aiConfig && state.aiConfig.hasApiKey ? '연동됨 (' + escHtml(state.aiConfig.model || 'gemini-2.5-flash') + ')' : '미연동 · 복사 모드'}
+              </span>
+            </div>
+            <p class="text-[11px] text-violet-800 leading-relaxed">
+              키는 공개 페이지가 아닌 <strong>Apps Script 서버에만 안전 저장</strong>됩니다. 전송 시 학생 이름 중간 글자는 자동으로 <code>*</code> 처리됩니다 (예: 홍길동→홍*동, 김철→김*). 키를 비워두면 기존 복사 모드로 동작합니다.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="mGeminiKey" type="password" placeholder="${state.aiConfig && state.aiConfig.hasApiKey ? '새 키 입력 시 교체 (비우면 유지)' : 'AIza... API 키 입력'}" class="sm:col-span-2 px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg font-mono text-[11px]">
+              <select id="mGeminiModel" class="px-2 py-1.5 bg-white border border-violet-200 rounded-lg text-[11px] font-semibold">
+                <option value="gemini-2.5-flash" ${(state.aiConfig && state.aiConfig.model === 'gemini-2.5-flash') || !state.aiConfig ? 'selected' : ''}>gemini-2.5-flash (권장)</option>
+                <option value="gemini-2.0-flash" ${state.aiConfig && state.aiConfig.model === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="mBtnSaveGeminiKey" class="flex-1 py-2 font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg">API 키 · 모델 저장</button>
+              ${state.aiConfig && state.aiConfig.hasApiKey ? '<button type="button" id="mBtnClearGeminiKey" class="px-3 py-2 font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">키 삭제</button>' : ''}
+            </div>
+          </div>
+
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div class="font-bold text-slate-800">비밀번호 변경</div>
             <input id="mCurPw" type="password" placeholder="현재 비밀번호" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg">
@@ -3016,6 +3235,37 @@ ${h}
       renderAll();
       showToast(`새 학기 학생 ${newStudents.length}명 명부를 등록했습니다. 이제 [📥 활동 자료 적립]으로 누적하세요!`, 'success');
     });
+
+    const saveKeyBtn = document.getElementById('mBtnSaveGeminiKey');
+    if (saveKeyBtn) {
+      saveKeyBtn.addEventListener('click', async () => {
+        const keyVal = document.getElementById('mGeminiKey').value.trim();
+        const modelVal = document.getElementById('mGeminiModel').value;
+        try {
+          const res = await callApi({ action: 'saveApiKey', apiKey: keyVal, model: modelVal });
+          if (res.ok) {
+            state.aiConfig = res.aiConfig || state.aiConfig;
+            applyClassMetaUI();
+            showToast(res.message || 'API 설정을 저장했습니다.', 'success');
+            closeModal();
+          } else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('API 키 저장 오류: ' + e.message, 'error'); }
+      });
+    }
+    const clrKeyBtn = document.getElementById('mBtnClearGeminiKey');
+    if (clrKeyBtn) {
+      clrKeyBtn.addEventListener('click', async () => {
+        try {
+          const res = await callApi({ action: 'saveApiKey', apiKey: '__CLEAR__', model: document.getElementById('mGeminiModel').value });
+          if (res.ok) {
+            state.aiConfig = res.aiConfig || { hasApiKey: false, model: 'gemini-2.5-flash' };
+            applyClassMetaUI();
+            showToast(res.message || 'API 키를 삭제했습니다.', 'info');
+            closeModal();
+          }
+        } catch (e) { showToast(e.message, 'error'); }
+      });
+    }
 
     const chgBtn = document.getElementById('mBtnChgPw');
     if (chgBtn) {
@@ -3143,6 +3393,7 @@ ${h}
     const res = await callApi({ action: 'loadAll' });
     if (!res.ok) throw new Error(res.message || '데이터 로드 실패');
     state.serverBackups = res.backups || [];
+    if (res.aiConfig) state.aiConfig = res.aiConfig;
     enterWorkspace('server', res.students || [], res.classMeta);
     if (!res.students || !res.students.length) {
       showToast('시트가 비어 있습니다. [백업·복원]에서 초기 JSON을 올리거나 [설정]에서 명부를 등록하세요!', 'warn');
@@ -3194,7 +3445,7 @@ ${h}
     document.getElementById('btnStartDemo').addEventListener('click', () => {
       const demo = createDemoPayload();
       enterWorkspace('demo', demo.students);
-      showToast('가상 샘플 2명으로 v4.1 체험 모드를 시작했습니다.', 'info');
+      showToast('가상 샘플 2명으로 v4.2 체험 모드를 시작했습니다.', 'info');
     });
 
     document.getElementById('btnResumeLocal').addEventListener('click', () => {
@@ -3605,30 +3856,271 @@ ${h}
       showToast('원문 변환 결과를 비웠습니다.', 'info');
     });
 
-    // 3-Way Compare adopt buttons
+    async function finalizeAreaText(st, area, text, sourceLabel) {
+      const val = String(text || '').trim();
+      if (!val) { showToast('확정할 문장이 비어 있습니다.', 'warn'); return; }
+      recordUndo(st);
+      st.finalOverride[area] = val;
+      saveLocalState();
+      state.draftViewMode = 'final';
+      renderAll();
+      if (state.mode === 'server') {
+        try {
+          showToast(`${st.num}번 ${st.name} 담임 최종본을 시트에 저장 중...`, 'info');
+          const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: true });
+          if (res.ok) { state.hasUnsavedServerEdits = false; showToast(`${sourceLabel}을(를) 담임 최종본으로 확정·시트 저장했습니다.`, 'success'); }
+          else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+      } else {
+        showToast(`${sourceLabel}을(를) 담임 최종본으로 확정했습니다.`, 'success');
+      }
+    }
+
+    document.getElementById('btnModePolished').addEventListener('click', () => {
+      state.draftViewMode = 'polished';
+      renderMainEditor();
+    });
+
+    document.getElementById('polishedDraftTextarea').addEventListener('input', e => {
+      updateDraftMeterAndWarnings(e.target.value, state.activeArea);
+      document.getElementById('polishedDiffBadge').textContent = '미저장 변경사항 있음';
+    });
+
+    async function savePolishedCurrent(goCompare = false) {
+      const st = getCurrentStudent(); if (!st) return;
+      const val = document.getElementById('polishedDraftTextarea').value.trim();
+      recordUndo(st);
+      st.polishedDraft[state.activeArea] = val;
+      saveLocalState();
+      if (goCompare) state.draftViewMode = 'compare';
+      renderAll();
+      if (state.mode === 'server') {
+        try {
+          const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: false });
+          if (res.ok) { state.hasUnsavedServerEdits = false; showToast(goCompare ? '다듬기 결과를 저장하고 3개 비교 화면으로 이동했습니다.' : '문장 다듬기 결과를 시트에 저장했습니다.', 'success'); }
+          else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+      } else {
+        showToast(goCompare ? '다듬기 결과를 저장하고 3개 비교 화면으로 이동했습니다.' : '문장 다듬기 결과를 저장했습니다.', 'success');
+      }
+    }
+
+    document.getElementById('btnSavePolished').addEventListener('click', () => savePolishedCurrent(false));
+    document.getElementById('btnGoCompareFromPolished').addEventListener('click', () => savePolishedCurrent(true));
+    document.getElementById('btnSendPolishedToFinal').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const val = document.getElementById('polishedDraftTextarea').value.trim();
+      st.polishedDraft[state.activeArea] = val;
+      finalizeAreaText(st, state.activeArea, val, '문장 다듬기 결과');
+    });
+    document.getElementById('btnClearPolished').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.polishedDraft[state.activeArea] = '';
+      saveLocalState();
+      renderMainEditor();
+      showToast('문장 다듬기 결과를 비웠습니다.', 'info');
+    });
+
+    document.getElementById('btnGoCompareFromConverted').addEventListener('click', async () => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.convertedDraft[state.activeArea] = document.getElementById('convertedDraftTextarea').value.trim();
+      saveLocalState();
+      state.draftViewMode = 'compare';
+      renderAll();
+      if (state.mode === 'server') {
+        try { const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: false }); if (res.ok) state.hasUnsavedServerEdits = false; } catch (e) { /* ignore */ }
+      }
+      showToast('원문 변환 결과를 저장하고 3개 비교 화면으로 이동했습니다.', 'success');
+    });
+
+    document.getElementById('chkCompareDiff').addEventListener('change', e => {
+      state.showCompareDiff = !!e.target.checked;
+      const st = getCurrentStudent();
+      if (st && state.activeArea !== 'overview' && state.draftViewMode === 'compare') {
+        renderThreeWayCompare(st, state.activeArea);
+      }
+    });
+
+    // 3-Way Compare 1-click finalize buttons
     document.getElementById('threeWayCompareGrid').addEventListener('click', e => {
-      const btn = e.target.closest('[data-compare-adopt]');
+      const btn = e.target.closest('[data-compare-finalize]');
       if (!btn) return;
       const st = getCurrentStudent(); if (!st) return;
-      const src = btn.dataset.compareAdopt;
-      if (src === 'final') {
-        state.draftViewMode = 'final';
-        renderMainEditor();
-        document.getElementById('finalOverrideTextarea').focus();
+      const src = btn.dataset.compareFinalize;
+      if (src === 'blocks') {
+        finalizeAreaText(st, state.activeArea, compileSectionText(st, state.activeArea), '원본(블록 조합안)');
+      } else if (src === 'converted') {
+        finalizeAreaText(st, state.activeArea, (st.convertedDraft && st.convertedDraft[state.activeArea]) || '', '적립 원문 변환 결과');
+      } else if (src === 'polished') {
+        finalizeAreaText(st, state.activeArea, (st.polishedDraft && st.polishedDraft[state.activeArea]) || '', 'AI 문장 다듬기 결과');
+      }
+    });
+
+    // ==================== v4.2: Parse & Batch-Apply 3 Areas from AI Review Log ====================
+    function parseThreeAreaFinalText(raw) {
+      const text = String(raw || '').replace(/\r\n/g, '\n');
+      const headerRe = /(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?\[\s*(자율(?:·자치활동)?|진로(?:활동)?|행발|행동특성(?:\s*및\s*종합의견)?)\s*(?:최종안|최종본|수정안|다듬기)?\s*\](?:\*\*)?[^\n]*/g;
+      const matches = [];
+      let m;
+      while ((m = headerRe.exec(text)) !== null) {
+        const tag = m[1];
+        let key = 'haengbal';
+        if (tag.indexOf('자율') >= 0) key = 'jayul';
+        else if (tag.indexOf('진로') >= 0) key = 'jinro';
+        matches.push({ key, start: m.index, contentStart: m.index + m[0].length });
+      }
+      const res = { jayul: '', jinro: '', haengbal: '' };
+      for (let i = 0; i < matches.length; i++) {
+        const cur = matches[i];
+        const end = (i + 1 < matches.length) ? matches[i + 1].start : text.length;
+        let seg = text.slice(cur.contentStart, end).trim();
+        // Cut off if another unrelated bracket heading like [확인 필요] starts
+        const nextOther = seg.search(/\n\s*(?:#{1,4}\s*)?(?:\*\*)?\[/);
+        if (nextOther > 0) seg = seg.slice(0, nextOther).trim();
+        seg = seg.replace(/^```[a-z]*\n?|```$/gi, '').trim();
+        if (seg) res[cur.key] = seg;
+      }
+      return res;
+    }
+
+    document.getElementById('btnParseAndApply3Areas').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const raw = document.getElementById('reviewLogTextarea').value.trim();
+      if (!raw) { showToast('먼저 AI 점검 결과 기록함에 텍스트를 붙여넣어 주세요.', 'warn'); return; }
+      const parsed = parseThreeAreaFinalText(raw);
+      const foundKeys = ['jayul', 'jinro', 'haengbal'].filter(k => !!parsed[k]);
+      if (!foundKeys.length) {
+        showToast('[자율 최종안], [진로 최종안], [행발 최종안] 헤더를 찾지 못했습니다. 형식을 확인해 주세요.', 'warn');
         return;
       }
-      const picked = src === 'blocks'
-        ? compileSectionText(st, state.activeArea)
-        : String((st.convertedDraft && st.convertedDraft[state.activeArea]) || '').trim();
-      if (!picked) { showToast('채택할 내용이 비어 있습니다.', 'warn'); return; }
-      state.draftViewMode = 'final';
-      renderMainEditor();
-      const ta = document.getElementById('finalOverrideTextarea');
-      ta.value = picked;
-      updateDraftMeterAndWarnings(picked, state.activeArea);
-      document.getElementById('finalDiffBadge').textContent = '비교 화면에서 채택함 ([최종본 저장 · 확정]을 눌러 반영하세요)';
-      showToast('선택한 버전을 담임 최종본 입력창에 불러왔습니다.', 'info');
-      ta.focus();
+      const labels = { jayul: '자율·자치활동', jinro: '진로활동', haengbal: '행동특성·종합의견' };
+      const body = `
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-600">AI 기록함에서 <strong>${foundKeys.length}개 영역의 최종안</strong>을 자동 추출했습니다. 반영할 영역을 체크하고 확정하세요.</p>
+          ${foundKeys.map(k => {
+            const lim = getLimit(k);
+            const curTxt = getEffectiveText(st, k);
+            const newTxt = parsed[k];
+            const bOld = calcBytes(curTxt);
+            const bNew = calcBytes(newTxt);
+            const neisW = scanNeisWarnings(newTxt);
+            return `
+              <div class="rounded-xl border border-slate-200 overflow-hidden">
+                <div class="px-3 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <label class="inline-flex items-center gap-2 font-extrabold text-slate-900 cursor-pointer">
+                    <input type="checkbox" class="apply3-chk rounded border-slate-300 text-indigo-600" data-area="${k}" checked>
+                    <span>${labels[k]}</span>
+                  </label>
+                  <div class="flex items-center gap-2 text-[11px]">
+                    <span class="font-mono text-slate-500">기존 ${bOld.toLocaleString()}B → <strong class="${bNew > lim.max ? 'text-rose-600' : 'text-indigo-700'}">새 ${bNew.toLocaleString()}B</strong> / ${lim.max.toLocaleString()}B</span>
+                    ${neisW.length ? `<span class="text-rose-600 font-bold">금지어 ${neisW.length}건</span>` : `<span class="text-emerald-700 font-semibold">금지어 없음</span>`}
+                  </div>
+                </div>
+                <div class="p-3 bg-white text-xs leading-relaxed text-slate-800 whitespace-pre-wrap max-h-40 overflow-y-auto thin-scroll">${escHtml(newTxt)}</div>
+              </div>`;
+          }).join('')}
+        </div>`;
+      const footer = `
+        <button type="button" id="mApply3Cancel" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+        <button type="button" id="mApply3Ok" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">선택 영역 담임 최종본 일괄 확정 · 시트 저장</button>
+      `;
+      openModal(`⚡ ${st.num}번 ${st.name} — 3영역 최종안 자동 분리 미리보기`, body, footer, true);
+      document.getElementById('mApply3Cancel').addEventListener('click', closeModal);
+      document.getElementById('mApply3Ok').addEventListener('click', async () => {
+        const selected = Array.from(document.querySelectorAll('.apply3-chk:checked')).map(el => el.dataset.area);
+        if (!selected.length) { showToast('반영할 영역을 1개 이상 선택해 주세요.', 'warn'); return; }
+        recordUndo(st);
+        selected.forEach(k => { st.finalOverride[k] = parsed[k]; });
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        st.reviewLog = { text: raw, updatedAt: stamp };
+        saveLocalState();
+        closeModal();
+        renderAll();
+        if (state.mode === 'server') {
+          try {
+            showToast(`${selected.length}개 영역 담임 최종본을 시트에 저장 중...`, 'info');
+            const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: true });
+            if (res.ok) { state.hasUnsavedServerEdits = false; showToast(`${selected.length}개 영역을 담임 최종본으로 일괄 확정·시트 저장했습니다.`, 'success'); }
+            else showToast(res.message || '저장 실패', 'error');
+          } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+        } else {
+          showToast(`${selected.length}개 영역을 담임 최종본으로 일괄 확정했습니다.`, 'success');
+        }
+      });
+    });
+
+    // ==================== v4.2: Direct Gemini API Execution Buttons (Optional) ====================
+    async function runDirectGemini(btnEl, promptText, onSuccess) {
+      const st = getCurrentStudent(); if (!st) return;
+      if (state.mode !== 'server' || !(state.aiConfig && state.aiConfig.hasApiKey)) {
+        showToast('[설정]에서 Google AI Studio API 키를 먼저 등록해 주세요.', 'warn');
+        return;
+      }
+      const origText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = '⏳ 실행 중...';
+      try {
+        const res = await callApi({
+          action: 'runGemini',
+          prompt: promptText,
+          studentName: st.name,
+          schoolName: (state.classMeta && state.classMeta.school) || ''
+        });
+        if (!res.ok) { showToast(res.message || 'AI 실행 실패', 'error'); return; }
+        await onSuccess(res.text, res.maskedName);
+      } catch (e) {
+        showToast('AI 실행 오류: ' + e.message, 'error');
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = origText;
+      }
+    }
+
+    document.getElementById('btnRunAiRaw').addEventListener('click', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      runDirectGemini(e.currentTarget, buildRawToNeisPrompt(st, state.activeArea), async (outText, masked) => {
+        st.convertedDraft[state.activeArea] = outText;
+        saveLocalState();
+        state.draftViewMode = 'converted';
+        renderAll();
+        showToast(`${masked || st.name} 원문 변환 완료! [⚖️ 저장 후 3개 비교]로 확인하세요.`, 'success');
+      });
+    });
+
+    document.getElementById('btnRunAiPolish').addEventListener('click', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      runDirectGemini(e.currentTarget, buildAreaPolishPrompt(st, state.activeArea), async (outText, masked) => {
+        st.polishedDraft[state.activeArea] = outText;
+        saveLocalState();
+        state.draftViewMode = 'compare';
+        renderAll();
+        showToast(`${masked || st.name} 문장 다듬기 완료! 3개 비교 화면에서 차이점을 확인하세요.`, 'success');
+      });
+    });
+
+    document.getElementById('btnRunAiAllAreas').addEventListener('click', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      runDirectGemini(e.currentTarget, buildAllAreasPrompt(st), async (outText, masked) => {
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        st.reviewLog = { text: outText, updatedAt: stamp };
+        saveLocalState();
+        renderOverviewTab(st);
+        showToast(`${masked || st.name} 3영역 통합 점검 완료! [⚡ 3영역 최종안 자동 분리 · 일괄 반영]을 눌러보세요.`, 'success');
+      });
+    });
+
+    document.getElementById('btnRunAiReanalysis').addEventListener('click', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      runDirectGemini(e.currentTarget, buildReanalysisPrompt(st), async (outText, masked) => {
+        const now = new Date();
+        const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        st.reviewLog = { text: outText, updatedAt: stamp };
+        saveLocalState();
+        renderOverviewTab(st);
+        showToast(`${masked || st.name} 수정본 재분석 결과를 기록함에 저장했습니다.`, 'success');
+      });
     });
 
     // ==================== v4.1: 4th Overview Tab Events ====================
@@ -3743,6 +4235,10 @@ ${h}
         if (state.draftViewMode === 'converted') {
           const cur = document.getElementById('convertedDraftTextarea').value.trim();
           if (cur !== String((st.convertedDraft && st.convertedDraft[state.activeArea]) || '').trim()) return true;
+        }
+        if (state.draftViewMode === 'polished') {
+          const cur = document.getElementById('polishedDraftTextarea').value.trim();
+          if (cur !== String((st.polishedDraft && st.polishedDraft[state.activeArea]) || '').trim()) return true;
         }
       } else {
         const cur = document.getElementById('reviewLogTextarea').value.trim();
