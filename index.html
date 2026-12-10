@@ -159,6 +159,11 @@
           class="px-2.5 py-1.5 text-xs font-semibold bg-teal-700 hover:bg-teal-600 rounded-lg transition">
           확인지 인쇄
         </button>
+        <button id="btnOpenGuide" type="button"
+          class="px-2.5 py-1.5 text-xs font-bold bg-indigo-700 hover:bg-indigo-600 rounded-lg transition"
+          title="입력 화면을 가리지 않고 오른쪽에서 사용 가이드를 엽니다">
+          📖 사용 가이드
+        </button>
         <button id="btnSettings" type="button"
           class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
           설정
@@ -217,7 +222,7 @@
             <span>확정 0명</span>
           </div>
         </div>
-        <div id="studentList" class="flex-1 overflow-y-auto thin-scroll p-2 space-y-1"></div>
+        <div id="studentList" class="flex-1 overflow-y-auto thin-scroll p-2 pb-24 space-y-1"></div>
       </aside>
 
       <!-- Main Editor Canvas -->
@@ -247,8 +252,8 @@
           </div>
         </div>
 
-        <!-- Area Tabs -->
-        <div class="grid grid-cols-3 gap-2">
+        <!-- Area Tabs (v4.1: 4 Tabs including 3영역 통합 점검) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
           <button data-area="jayul" class="area-tab py-2.5 px-3 rounded-xl border text-left transition bg-slate-900 text-white border-slate-900 shadow-sm">
             <div class="text-xs opacity-80 flex items-center justify-between">
               <span>앞면 공개 · 1,500B</span>
@@ -279,71 +284,152 @@
               <span id="tabBytesHaengbal" class="text-xs font-mono">0B</span>
             </div>
           </button>
+          <button data-area="overview" class="area-tab py-2.5 px-3 rounded-xl border text-left transition bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100">
+            <div class="text-xs opacity-80 flex items-center justify-between">
+              <span>전체 모아보기 · AI 점검</span>
+              <span id="tabOverviewBadge" class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-600 text-white">3영역</span>
+            </div>
+            <div class="font-bold text-sm mt-0.5 flex items-center justify-between">
+              <span>📊 3영역 통합 점검</span>
+              <span id="tabOverviewWarn" class="text-xs font-mono">확인</span>
+            </div>
+          </button>
         </div>
 
-        <!-- ==================== v3/v4: 기재요령 · 입학사정관 종합 분석 패널 ==================== -->
-        <div id="analysisPanel" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-extrabold tracking-tight">📊 생기부 기재요령 · 입학사정관 기준 종합 분석 (자율·진로·행발)</span>
-              <span id="analysisLiveChips" class="flex items-center gap-1.5 flex-wrap"></span>
+        <!-- Compact 1-Line Situational Workflow Hint Bar -->
+        <div id="workflowHintBar" class="bg-white/90 border border-slate-200 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="font-extrabold text-slate-800">💡 작업 흐름(필요한 단계만 선택):</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">원문 적립 시 · NEIS 변환(선택)</span>
+            <span class="text-slate-300">→</span>
+            <span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-900 border border-violet-300 font-bold">영역별 문장 다듬기(핵심)</span>
+            <span class="text-slate-300">→</span>
+            <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">📊 3영역 통합·재분석(마감 전 선택)</span>
+          </div>
+          <button id="btnInlineGuideTrigger" type="button" class="text-indigo-700 hover:text-indigo-900 font-bold underline underline-offset-2 whitespace-nowrap">
+            📖 상세 사용법 열기
+          </button>
+        </div>
+
+        <!-- ==================== 4TH TAB: 3영역 통합 점검 ==================== -->
+        <div id="overviewTabPanel" class="hidden space-y-4">
+          <!-- 1) 3-Area Status Summary Strip -->
+          <div id="overviewSummaryGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+          <!-- 2) Integrated AI Prompt Bar + Left(AI Review Log) / Right(3-Area Simultaneous View) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">📋 3영역 통합 점검 · 최종 재분석 & 결과 대조</h3>
+                <p class="text-[11px] text-slate-500">자율·진로·행발 전체를 AI로 점검한 뒤, 받은 피드백을 왼쪽에 저장해 두고 오른쪽 3영역 원문과 바로 대조하세요.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <div class="inline-flex items-center gap-0.5">
+                  <button id="btnCopyAllAreasPrompt" type="button"
+                    class="px-2.5 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs">
+                    📋 3영역 통합 점검 복사
+                  </button>
+                  <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-extrabold flex items-center justify-center" data-help-key="all" title="사용법 보기">?</button>
+                </div>
+                <div class="inline-flex items-center gap-0.5">
+                  <button id="btnCopyReanalysisPrompt" type="button"
+                    class="px-2.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-xs">
+                    🔍 수정본 재분석 프롬프트 복사
+                  </button>
+                  <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-extrabold flex items-center justify-center" data-help-key="reanalysis" title="사용법 보기">?</button>
+                </div>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btnCopyReanalysisPrompt" type="button"
-                class="px-2.5 py-1 text-[11px] font-bold bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg transition">
-                🔍 수정본 재분석 프롬프트 복사
-              </button>
+
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+              <!-- Left: AI Review Feedback Log -->
+              <div class="xl:col-span-5 flex flex-col space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-900">🗂️ AI 점검 · 재분석 결과 기록함</span>
+                  <span id="reviewLogSavedAt" class="text-[10px] text-slate-500">저장된 기록 없음</span>
+                </div>
+                <textarea id="reviewLogTextarea" rows="12"
+                  placeholder="위 [📋 3영역 통합 점검 복사] 또는 [🔍 수정본 재분석 프롬프트 복사]를 AI에 돌려 받은 피드백(중복 지적·보완점 등)을 여기에 붙여넣고 저장하세요.&#10;&#10;오른쪽의 자율·진로·행발 실제 문장과 나란히 대조하며 수정할 수 있습니다."
+                  class="w-full flex-1 p-3 rounded-lg bg-white border border-slate-300 focus:border-indigo-500 focus:outline-none text-xs leading-relaxed text-slate-800"></textarea>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  <button id="btnClearReviewLog" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">비우기</button>
+                  <button id="btnSaveReviewLog" type="button" class="px-3.5 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-xs">점검 결과 저장 (시트 동기화)</button>
+                </div>
+              </div>
+
+              <!-- Right: 3-Area Simultaneous Cards -->
+              <div class="xl:col-span-7 space-y-3" id="overviewThreeCards"></div>
+            </div>
+          </div>
+
+          <!-- 3) Pre-computed & Live NEIS / Admission-Officer Analysis Panel -->
+          <div id="analysisPanel" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold tracking-tight">📊 생기부 기재요령 · 입학사정관 기준 1차 종합 분석 (자율·진로·행발)</span>
+                <span id="analysisLiveChips" class="flex items-center gap-1.5 flex-wrap"></span>
+              </div>
               <button id="btnToggleAnalysis" type="button"
                 class="px-2.5 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 rounded-lg transition">
                 접기 ▲
               </button>
             </div>
-          </div>
 
-          <div id="analysisBody" class="p-4 space-y-3.5 text-xs">
-            <div id="realtimeDiagBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
-            <div id="qualAnalysisBox" class="space-y-3"></div>
+            <div id="analysisBody" class="p-4 space-y-3.5 text-xs">
+              <div id="realtimeDiagBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
+              <div id="qualAnalysisBox" class="space-y-3"></div>
+            </div>
           </div>
         </div>
 
-        <!-- ==================== 2-MODE DRAFT EDITOR & AI PROMPT BAR ==================== -->
+        <!-- ==================== SINGLE AREA WORKSPACE (자율 / 진로 / 행발) ==================== -->
+        <div id="singleAreaWorkspace" class="space-y-4">
+        <!-- ==================== 4-MODE DRAFT EDITOR & 3-WAY COMPARE ==================== -->
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
-            <div class="inline-flex p-1 rounded-xl bg-slate-100 gap-1">
+            <div class="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 gap-1">
               <button id="btnModeBlocks" type="button"
-                class="px-3 py-1.5 text-xs font-bold rounded-lg transition bg-white text-slate-900 shadow-xs">
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition bg-white text-slate-900 shadow-xs">
                 🧩 블록 조합안
               </button>
+              <button id="btnModeConverted" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                <span>📝 원문 변환 결과</span>
+                <span id="convertedSavedDot" class="hidden w-2 h-2 rounded-full bg-amber-500"></span>
+              </button>
               <button id="btnModeFinal" type="button"
-                class="px-3 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
-                <span>✍️ 담임 최종 완성본 (직접 입력)</span>
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                <span>✍️ 담임 최종본</span>
                 <span id="finalSavedDot" class="hidden w-2 h-2 rounded-full bg-indigo-500"></span>
+              </button>
+              <button id="btnModeCompare" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900">
+                ⚖️ 3개 나란히 비교
               </button>
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button id="btnCopyRawToNeisPrompt" type="button"
-                class="px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg transition"
-                title="적립된 활동 원문(가공 전 메모 포함)을 NEIS 명사형 생기부 문장으로 일괄 변환하는 AI 프롬프트를 복사합니다">
-                📝 적립 원문 → NEIS 변환 복사
-              </button>
-              <button id="btnCopyAiPolishPrompt" type="button"
-                class="px-2.5 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs"
-                title="학생 희망분야와 NEIS 지침, 중복 제거 조건을 포함한 맞춤형 AI 윤문 프롬프트를 복사합니다">
-                🤖 AI 윤문 프롬프트 복사
-              </button>
-              <button id="btnCopyAllAreasPrompt" type="button"
-                class="px-2.5 py-1.5 text-xs font-bold bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 rounded-lg transition"
-                title="자율·진로·행발 3영역 전체를 한 번에 점검·중복 정리하는 프롬프트를 복사합니다">
-                📋 3영역 통합 점검 복사
-              </button>
+              <div class="inline-flex items-center gap-0.5">
+                <button id="btnCopyRawToNeisPrompt" type="button"
+                  class="px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg transition">
+                  📝 적립 원문 → NEIS 변환 복사
+                </button>
+                <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold flex items-center justify-center" data-help-key="raw" title="사용법 보기">?</button>
+              </div>
+              <div class="inline-flex items-center gap-0.5">
+                <button id="btnCopyAiPolishPrompt" type="button"
+                  class="px-2.5 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs">
+                  🤖 AI 문장 다듬기 복사
+                </button>
+                <button type="button" class="help-pop-btn w-6 h-6 rounded-full bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-extrabold flex items-center justify-center" data-help-key="polish" title="사용법 보기">?</button>
+              </div>
               <span id="activeSourcePill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                현재 시트·NEIS 반영: 블록 조합안
+                🧩 현재 반영 기준: 블록 조합안
               </span>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="draftMetaRow" class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
               <span id="draftSectionLabel" class="text-sm font-extrabold text-slate-900">자율·자치활동 블록 조합안</span>
               <span id="byteBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0B / 1,500B (0%)</span>
@@ -352,20 +438,26 @@
 
             <div id="blockModeActions" class="flex flex-wrap items-center gap-1.5">
               <button id="btnCopyDraft" type="button" class="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">조합안 복사</button>
-              <button id="btnSendToFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">최종 완성본으로 가져오기 →</button>
+              <button id="btnSendToFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">담임 최종본으로 가져오기 →</button>
               <button id="btnUndoStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">직전 되돌리기</button>
               <button id="btnResetBaseline" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition">초안(12.08.) 복원</button>
             </div>
 
+            <div id="convertedModeActions" class="hidden flex flex-wrap items-center gap-1.5">
+              <button id="btnSaveConverted" type="button" class="px-3 py-1.5 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition">변환 결과 저장</button>
+              <button id="btnSendConvertedToFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">담임 최종본으로 보내기 →</button>
+              <button id="btnClearConverted" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">비우기</button>
+            </div>
+
             <div id="finalModeActions" class="hidden flex flex-wrap items-center gap-1.5">
-              <button id="btnSaveFinalOverride" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">최종안 저장 · 확정</button>
+              <button id="btnSaveFinalOverride" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">최종본 저장 · 확정</button>
               <button id="btnCopyFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">NEIS 복사</button>
               <button id="btnPullFromBlocks" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">조합안 불러오기</button>
-              <button id="btnClearFinalOverride" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">최종안 비우기</button>
+              <button id="btnClearFinalOverride" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg transition">최종본 비우기</button>
             </div>
           </div>
 
-          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div id="byteProgressWrap" class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="byteProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%;"></div>
           </div>
 
@@ -374,14 +466,34 @@
 
           <div id="compiledTextBox" class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-sm leading-relaxed text-slate-900 whitespace-pre-wrap select-all min-h-[92px]"></div>
 
+          <!-- Converted Raw -> NEIS Draft Box -->
+          <div id="convertedDraftBox" class="hidden space-y-2">
+            <textarea id="convertedDraftTextarea" rows="5"
+              placeholder="[📝 적립 원문 → NEIS 변환 복사]를 AI에 붙여넣어 받은 변환 문장을 여기에 붙여넣고 [변환 결과 저장]을 누르세요. (저장 후 [⚖️ 3개 나란히 비교]에서 원본·최종본과 함께 비교할 수 있습니다.)"
+              class="w-full p-3.5 rounded-lg bg-amber-50/30 border-2 border-amber-200 focus:border-amber-500 focus:bg-white focus:outline-none text-sm leading-relaxed text-slate-900"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>※ 원문 변환 결과를 보관하는 공간입니다. 최종 반영하려면 [담임 최종본으로 보내기 →]를 누르세요.</span>
+              <span id="convertedDiffBadge" class="font-semibold text-amber-700"></span>
+            </div>
+          </div>
+
+          <!-- Final Override Box -->
           <div id="finalOverrideBox" class="hidden space-y-2">
             <textarea id="finalOverrideTextarea" rows="5"
-              placeholder="[🤖 AI 윤문 프롬프트 복사] 또는 [📝 적립 원문 → NEIS 변환 복사]로 다듬은 최종 문장을 여기에 붙여넣고 [최종안 저장 · 확정]을 누르세요."
+              placeholder="[🤖 AI 문장 다듬기 복사]로 다듬은 문장을 여기에 붙여넣고 직접 손본 뒤 [최종본 저장 · 확정]을 누르세요."
               class="w-full p-3.5 rounded-lg bg-indigo-50/30 border-2 border-indigo-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm leading-relaxed text-slate-900"></textarea>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-              <span id="finalUnsavedHint">※ 수정 후 [최종안 저장 · 확정]을 누르면 브라우저 및 구글 시트 「최종안(12.08.)」에 즉시 반영됩니다.</span>
+              <span id="finalUnsavedHint">※ 수정 후 [최종본 저장 · 확정]을 누르면 브라우저 및 구글 시트 「최종안(12.08.)」에 즉시 반영됩니다.</span>
               <span id="finalDiffBadge" class="font-semibold text-indigo-700"></span>
             </div>
+          </div>
+
+          <!-- 3-Way Side-by-Side Comparison View -->
+          <div id="threeWayCompareBox" class="hidden space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+              <span><strong>⚖️ 3개 버전 나란히 비교</strong> — 원본(블록 조합안), 원문 변환 결과, AI 문장 다듬기(담임 최종본)를 한눈에 비교하고 원하는 문장을 최종본으로 채택하세요.</span>
+            </div>
+            <div id="threeWayCompareGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3"></div>
           </div>
         </div>
 
@@ -441,6 +553,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-3" id="haengbalPresetGrid"></div>
           </div>
         </div>
+        </div><!-- /#singleAreaWorkspace -->
       </main>
     </div>
   </div>
@@ -455,6 +568,130 @@
       <div id="modalBody" class="p-5 overflow-y-auto thin-scroll space-y-4 text-sm"></div>
       <div id="modalFooter" class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end gap-2"></div>
     </div>
+  </div>
+
+  <!-- ==================== FLOATING HELP POPOVER ('?' 말풍선) ==================== -->
+  <div id="helpPopover" class="hidden fixed z-50 w-80 max-w-[92vw] bg-slate-900 text-white rounded-xl shadow-2xl border border-slate-700 p-3.5 text-xs leading-relaxed">
+    <div class="flex items-start justify-between gap-2 mb-1.5">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span id="helpPopBadge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full"></span>
+        <span id="helpPopTitle" class="font-extrabold text-white text-xs"></span>
+      </div>
+      <button id="btnCloseHelpPop" type="button" class="text-slate-400 hover:text-white font-bold text-sm leading-none px-1">×</button>
+    </div>
+    <div id="helpPopBody" class="space-y-1.5 text-[11px] text-slate-200"></div>
+  </div>
+
+  <!-- ==================== RIGHT SLIDE GUIDE DRAWER (📖 사용 가이드) ==================== -->
+  <div id="guideDrawer" class="hidden fixed inset-y-0 right-0 z-50 w-96 max-w-[95vw] bg-white shadow-2xl border-l border-slate-200 flex flex-col">
+    <div class="px-4 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+      <div>
+        <div class="text-sm font-extrabold">📖 생기부 웹앱 사용 가이드</div>
+        <div class="text-[11px] text-slate-300">입력 화면을 보면서 필요한 부분만 펼쳐 확인하세요</div>
+      </div>
+      <button id="btnCloseGuide" type="button" class="text-slate-300 hover:text-white font-bold text-lg px-2">×</button>
+    </div>
+    <div class="flex-1 overflow-y-auto thin-scroll p-4 space-y-2.5 text-xs">
+      <details open class="group rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 font-extrabold text-slate-900 flex items-center justify-between select-none">
+          <span>① 4개 복사 버튼, 다 눌러야 하나요? (핵심 요약)</span>
+          <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+        </summary>
+        <div class="px-3.5 pb-3 pt-1 space-y-2 text-[11px] text-slate-700 leading-relaxed bg-white border-t border-slate-100">
+          <p><strong>4개를 필수로 다 쓰실 필요 없습니다.</strong> 지금 작업 상태에 맞는 1~2개만 골라 쓰세요.</p>
+          <div class="p-2 rounded-lg bg-amber-50 border border-amber-200">
+            <div class="font-bold text-amber-900">📝 적립 원문 → NEIS 변환 복사 <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-200">선택 · 원문 적립 시</span></div>
+            <p class="mt-0.5">엑셀·메모 원문(<code>📝 원문</code> 배지)을 생기부 문체로 바꿀 때만 사용합니다. 이미 문장이 있다면 건너뛰세요.</p>
+          </div>
+          <div class="p-2 rounded-lg bg-violet-50 border border-violet-200">
+            <div class="font-bold text-violet-900">🤖 AI 문장 다듬기 복사 <span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-600 text-white">핵심 · 자주 사용</span></div>
+            <p class="mt-0.5">현재 영역 글이 어색하거나 바이트(1500B/900B)가 넘칠 때 진로에 맞게 줄이고 다듬을 때 사용합니다.</p>
+          </div>
+          <div class="p-2 rounded-lg bg-indigo-50 border border-indigo-200">
+            <div class="font-bold text-indigo-900">📋 3영역 통합 점검 복사 <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-200">선택 · 4번째 탭</span></div>
+            <p class="mt-0.5">자율·진로·행발을 다 쓴 뒤, 영역 간 중복·모순을 한 번에 확인할 때 <strong>📊 3영역 통합 점검</strong> 탭에서 사용합니다.</p>
+          </div>
+          <div class="p-2 rounded-lg bg-slate-100 border border-slate-200">
+            <div class="font-bold text-slate-900">🔍 수정본 재분석 프롬프트 복사 <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-300">선택 · 마감 전</span></div>
+            <p class="mt-0.5">담임 최종본을 고친 뒤, 금지어·입학사정관 기준에 걸리는 게 없는지 마지막 검증할 때 사용합니다.</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="group rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 font-extrabold text-slate-900 flex items-center justify-between select-none">
+          <span>② 3개 나란히 비교 & 최종본 반영 기준</span>
+          <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+        </summary>
+        <div class="px-3.5 pb-3 pt-1 space-y-1.5 text-[11px] text-slate-700 leading-relaxed bg-white border-t border-slate-100">
+          <p>• <strong>🧩 블록 조합안</strong>: 아래 활동 블록들을 켜고 꺼서 만든 기본 원본입니다.</p>
+          <p>• <strong>📝 원문 변환 결과</strong>: AI로 원문을 변환한 결과를 보관하는 칸입니다.</p>
+          <p>• <strong>✍️ 담임 최종본</strong>: AI 문장 다듬기 결과를 붙여넣고 확정하는 칸입니다.</p>
+          <p>• <strong>⚖️ 3개 나란히 비교</strong>: 위 3가지를 한 화면에서 바이트 수와 함께 비교하고, 마음에 드는 쪽을 바로 최종본으로 채택할 수 있습니다.</p>
+          <p class="p-2 rounded-lg bg-indigo-50 text-indigo-900"><strong>현재 반영 기준 배지</strong>가 <code>블록 조합안</code>이면 조합안이, <code>담임 최종본</code>이면 최종본이 구글 시트와 NEIS 복사에 자동 반영됩니다.</p>
+        </div>
+      </details>
+
+      <details class="group rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 font-extrabold text-slate-900 flex items-center justify-between select-none">
+          <span>③ 📊 3영역 통합 점검 탭 활용법</span>
+          <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+        </summary>
+        <div class="px-3.5 pb-3 pt-1 space-y-1.5 text-[11px] text-slate-700 leading-relaxed bg-white border-t border-slate-100">
+          <p>• 자율·진로·행발 옆 4번째 탭에서 한 학생의 3영역 전체 상태와 중복 키워드를 한눈에 확인합니다.</p>
+          <p>• AI에서 받은 점검·재분석 피드백을 왼쪽 <strong>결과 기록함</strong>에 붙여넣고 저장하면, 오른쪽 실제 생기부 문장과 나란히 대조하며 수정할 수 있습니다.</p>
+        </div>
+      </details>
+
+      <details class="group rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+        <summary class="cursor-pointer px-3.5 py-2.5 font-extrabold text-slate-900 flex items-center justify-between select-none">
+          <span>④ 📥 수시 활동 적립 & 좌측 하단 앱서랍</span>
+          <span class="text-slate-400 group-open:rotate-180 transition">▾</span>
+        </summary>
+        <div class="px-3.5 pb-3 pt-1 space-y-1.5 text-[11px] text-slate-700 leading-relaxed bg-white border-t border-slate-100">
+          <p>• 상단 <strong>[📥 활동 자료 적립]</strong>으로 엑셀·CSV·구글 시트 표를 올려 학생별 원하는 영역에 누적할 수 있습니다. (기존 JSON·CSV 업로드 방식도 그대로 유지됩니다.)</p>
+          <p>• 화면 <strong>왼쪽 하단 컬러 서랍 아이콘</strong>을 누르면 앱서랍 이동, 이 앱 다시 실행, 수행평가입력기(새 탭)로 이동할 수 있으며 실수 방지 확인창이 뜹니다.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM-LEFT APP DRAWER FLOATING LAUNCHER ==================== -->
+  <div id="appDrawerWrap" class="fixed bottom-4 left-4 z-40">
+    <div id="appDrawerMenu" class="hidden mb-2.5 w-60 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-3.5 py-2.5 bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-500 text-white">
+        <div class="text-xs font-extrabold">🗂️ 앱서랍 · 빠른 이동</div>
+        <div class="text-[10px] text-white/85">실수 방지를 위해 이동 전 한 번 더 확인합니다</div>
+      </div>
+      <div class="p-2 space-y-1 text-xs">
+        <button id="btnNavAppDrawer" type="button"
+          class="w-full px-3 py-2 rounded-xl hover:bg-indigo-50 text-left font-bold text-slate-800 flex items-center justify-between transition">
+          <span>🏠 앱서랍으로 가기</span>
+          <span class="text-[10px] text-slate-400">현재 창</span>
+        </button>
+        <button id="btnNavReloadApp" type="button"
+          class="w-full px-3 py-2 rounded-xl hover:bg-amber-50 text-left font-bold text-slate-800 flex items-center justify-between transition">
+          <span>🔄 이 앱 다시 실행</span>
+          <span class="text-[10px] text-slate-400">새로고침</span>
+        </button>
+        <button id="btnNavLinkedApp" type="button"
+          class="w-full px-3 py-2 rounded-xl hover:bg-emerald-50 text-left font-bold text-emerald-800 flex items-center justify-between transition">
+          <span id="linkedAppBtnLabel">📝 수행평가입력기 이동</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">새 탭 ↗</span>
+        </button>
+      </div>
+    </div>
+
+    <button id="appDrawerFab" type="button" aria-label="앱서랍 메뉴 열기"
+      title="앱서랍 · 빠른 이동 메뉴"
+      class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 via-sky-500 to-emerald-400 hover:scale-105 active:scale-95 text-white shadow-lg shadow-indigo-500/30 border-2 border-white flex items-center justify-center transition">
+      <svg viewBox="0 0 24 24" class="w-6 h-6 drop-shadow-xs" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="3" y="4" width="18" height="16" rx="3" fill="#ffffff" fill-opacity="0.22" stroke="#ffffff" stroke-width="1.8"/>
+        <path d="M3 10.5H21" stroke="#ffffff" stroke-width="1.8"/>
+        <path d="M9.5 7.2H14.5" stroke="#FEF08A" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M9.5 15H14.5" stroke="#A7F3D0" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </button>
   </div>
 
   <!-- Hidden Print Area for Student Review Sheet -->
@@ -475,10 +712,46 @@
   const STORAGE_KEY_BAKS = 'sgb_2026_2_7_local_backups_v4';
   const STORAGE_KEY_META = 'sgb_2026_2_7_class_meta_v4';
 
+  const APP_DRAWER_URL = 'https://knsupolo.github.io/app-drawer/';
+  const DEFAULT_LINKED_APP_NAME = '수행평가입력기';
+  const DEFAULT_LINKED_APP_URL = 'https://script.google.com/macros/s/AKfycbwIOdw5KdNq2dr7yboDCVfKCG7RLrri4PlYIY4IC5xOJOQbuxxQgwYByPej77QwaLYr/exec';
   const DEFAULT_CLASS_META = {
     year: '2026학년도',
     school: '태장고등학교',
-    gradeClass: '2학년 7반'
+    gradeClass: '2학년 7반',
+    linkedAppName: DEFAULT_LINKED_APP_NAME,
+    linkedAppUrl: DEFAULT_LINKED_APP_URL
+  };
+
+  const HELP_POPOVER_DATA = {
+    raw: {
+      badge: '선택 · 원문 적립 시에만',
+      badgeCls: 'bg-amber-400 text-slate-950',
+      title: '📝 적립 원문 → NEIS 변환 복사',
+      when: '[📥 활동 자료 적립]으로 올린 메모·엑셀 원문(📝 원문 배지)을 생기부 문체로 바꿀 때만 사용합니다. (이미 생기부 문장이라면 건너뛰기)',
+      how: '복사 후 AI에 붙여넣기 → 바뀐 문장을 [📝 원문 변환 결과] 칸에 붙여넣고 저장'
+    },
+    polish: {
+      badge: '핵심 · 가장 자주 사용',
+      badgeCls: 'bg-violet-500 text-white',
+      title: '🤖 AI 문장 다듬기 복사',
+      when: '지금 보는 영역(자율·진로·행발 중 1개) 문장이 어색하거나 바이트(1500B/900B)가 넘쳐서 진로에 맞게 줄이고 다듬고 싶을 때 사용합니다.',
+      how: '복사 후 AI에 붙여넣기 → 완성 문장을 [✍️ 담임 최종본] 칸에 입력·저장'
+    },
+    all: {
+      badge: '선택 · 3영역 모두 작성 후',
+      badgeCls: 'bg-indigo-500 text-white',
+      title: '📋 3영역 통합 점검 복사',
+      when: '자율·진로·행발을 다 쓴 뒤, 영역끼리 같은 활동이 겹치거나 앞뒤 내용이 어긋나는지 한 번에 검사하고 싶을 때 사용합니다.',
+      how: '복사 후 AI에 붙여넣기 → 받은 피드백을 왼쪽 [AI 점검 결과 기록함]에 붙여넣고 오른쪽 3영역과 대조'
+    },
+    reanalysis: {
+      badge: '선택 · 최종 마감 전',
+      badgeCls: 'bg-emerald-500 text-slate-950',
+      title: '🔍 수정본 재분석 프롬프트 복사',
+      when: '담임 최종본을 직접 고치거나 AI로 다듬어 넣은 뒤, 기재 금지어·근거 부족·입학사정관 기준에 걸리는 게 없는지 마지막 확인할 때 사용합니다.',
+      how: '복사 후 AI에 붙여넣기 → 보완 권고 사항만 확인 후 마감'
+    }
   };
 
   const HAENGBAL_CATS = [
@@ -510,8 +783,9 @@
     students: [],
     serverBackups: [],
     selectedNum: null,
-    activeArea: 'jayul', // 'jayul' | 'jinro' | 'haengbal'
-    draftViewMode: 'blocks', // 'blocks' | 'final'
+    activeArea: 'jayul', // 'jayul' | 'jinro' | 'haengbal' | 'overview'
+    draftViewMode: 'blocks', // 'blocks' | 'converted' | 'final' | 'compare'
+    hasUnsavedServerEdits: false,
     analysisExpanded: true,
     searchQuery: '',
     statusFilter: '전체',
@@ -538,6 +812,13 @@
     out.finalOverride.jayul = String(out.finalOverride.jayul || '');
     out.finalOverride.jinro = String(out.finalOverride.jinro || '');
     out.finalOverride.haengbal = String(out.finalOverride.haengbal || '');
+    out.convertedDraft = out.convertedDraft || { jayul: '', jinro: '', haengbal: '' };
+    out.convertedDraft.jayul = String(out.convertedDraft.jayul || '');
+    out.convertedDraft.jinro = String(out.convertedDraft.jinro || '');
+    out.convertedDraft.haengbal = String(out.convertedDraft.haengbal || '');
+    out.reviewLog = (out.reviewLog && typeof out.reviewLog === 'object')
+      ? { text: String(out.reviewLog.text || ''), updatedAt: String(out.reviewLog.updatedAt || '') }
+      : { text: '', updatedAt: '' };
     out.haengbalCandidates = Array.isArray(out.haengbalCandidates) ? out.haengbalCandidates : [];
     out.analysis = (out.analysis && typeof out.analysis === 'object') ? out.analysis : null;
     return out;
@@ -548,7 +829,9 @@
     const shortGc = String(m.gradeClass || '2학년 7반').replace(/학년\s*/g, '-').replace(/반/g, '').trim();
     document.getElementById('authSubtitle').textContent = `${m.year} ${m.school} ${m.gradeClass}`;
     document.getElementById('headerClassTitle').textContent = `${shortGc} 생기부 통합 관리`;
-    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4`;
+    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.1`;
+    const linkedLbl = document.getElementById('linkedAppBtnLabel');
+    if (linkedLbl) linkedLbl.textContent = `📝 ${(m.linkedAppName || DEFAULT_LINKED_APP_NAME)} 이동`;
   }
 
   function calcBytes(text) {
@@ -721,7 +1004,7 @@ ${itemsText || '(적립된 활동이 없습니다)'}
     const curBytes = calcBytes(text);
     const guide = getCareerProfileGuide(st.career);
 
-    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — ${lim.label} NEIS 최종 윤문 요청]
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — ${lim.label} NEIS 최종 문장 다듬기 요청]
 
 1. 학생 정보 및 입학사정관 핵심 평가 포인트
 - 희망 진로/분야: ${st.career || '미정'}
@@ -741,7 +1024,7 @@ ${text}
 """
 
 4. 출력 형식
-- 바로 복사해 붙여넣을 수 있는 [최종 윤문 완성본] 1개 (예상 바이트 함께 표기)
+- 바로 복사해 붙여넣을 수 있는 [최종 문장 다듬기 완성본] 1개 (예상 바이트 함께 표기)
 - [삭제·압축한 중복/불필요 표현] 2~3줄 요약`;
   }
 
@@ -751,7 +1034,7 @@ ${text}
     const h = getEffectiveText(st, 'haengbal');
     const guide = getCareerProfileGuide(st.career);
 
-    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — 자율·진로·행발 3영역 통합 중복 제거 및 윤문 요청]
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — 자율·진로·행발 3영역 통합 중복 제거 및 문장 다듬기 요청]
 
 1. 학생 정보
 - 희망 진로/분야: ${st.career || '미정'}
@@ -838,7 +1121,8 @@ ${h}
     try { return localStorage.getItem(key); } catch (e) { return null; }
   }
 
-  function saveLocalState() {
+  function saveLocalState(markDirty = true) {
+    if (markDirty && state.mode === 'server') state.hasUnsavedServerEdits = true;
     if (state.mode === 'demo') return;
     const payload = {
       version: '4.0',
@@ -1147,7 +1431,8 @@ ${h}
 
   function syncDraftModeForSelection() {
     const st = getCurrentStudent();
-    state.draftViewMode = (st && hasFinalOverride(st, state.activeArea)) ? 'final' : 'blocks';
+    if (!st || state.activeArea === 'overview') { state.draftViewMode = 'blocks'; return; }
+    state.draftViewMode = hasFinalOverride(st, state.activeArea) ? 'final' : 'blocks';
   }
 
   function enterWorkspace(mode, students, classMeta) {
@@ -1396,10 +1681,159 @@ ${h}
     if (dup.nearDupSentences) dupParts.push('유사 문장 중복 의심');
     if (dupParts.length) {
       dupBox.classList.remove('hidden');
-      dupBox.textContent = `⚠ 중복 의심 감지 — ${dupParts.join(' · ')} ([🤖 AI 윤문 프롬프트 복사]로 깔끔하게 압축할 수 있습니다)`;
+      dupBox.textContent = `⚠ 중복 의심 감지 — ${dupParts.join(' · ')} ([🤖 AI 문장 다듬기 복사]로 깔끔하게 압축할 수 있습니다)`;
     } else {
       dupBox.classList.add('hidden');
     }
+  }
+
+  function highlightCrossKeywords(text, keywords) {
+    let safe = escHtml(text || '');
+    if (!keywords || !keywords.length) return safe;
+    keywords.slice(0, 12).forEach(kw => {
+      if (!kw || kw.length < 2) return;
+      const re = new RegExp('(' + kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'g');
+      safe = safe.replace(re, '<mark class="bg-amber-200/80 text-amber-950 px-0.5 rounded">$1</mark>');
+    });
+    return safe;
+  }
+
+  function renderThreeWayCompare(st, area) {
+    const lim = getLimit(area);
+    const compiled = compileSectionText(st, area);
+    const converted = String((st.convertedDraft && st.convertedDraft[area]) || '');
+    const finalTxt = String((st.finalOverride && st.finalOverride[area]) || '');
+    const cols = [
+      {
+        key: 'blocks',
+        title: '① 원본 (블록 조합안)',
+        badge: '자동 조합',
+        tone: 'border-slate-200 bg-slate-50/70',
+        headerCls: 'bg-slate-100 text-slate-800',
+        text: compiled,
+        empty: '(포함된 블록이 없습니다)',
+        actionLabel: '이 원본을 최종본으로 채택'
+      },
+      {
+        key: 'converted',
+        title: '② 원문 변환 결과',
+        badge: 'NEIS 문체 변환',
+        tone: 'border-amber-200 bg-amber-50/30',
+        headerCls: 'bg-amber-100 text-amber-900',
+        text: converted,
+        empty: '(아직 저장된 원문 변환 결과가 없습니다. [📝 원문 변환 결과] 탭에서 붙여넣어 저장하세요.)',
+        actionLabel: '이 변환본을 최종본으로 채택'
+      },
+      {
+        key: 'final',
+        title: '③ AI 문장 다듬기 · 담임 최종본',
+        badge: finalTxt.trim() ? '현재 최종 반영 중' : '미작성',
+        tone: 'border-indigo-300 bg-indigo-50/30',
+        headerCls: 'bg-indigo-100 text-indigo-900',
+        text: finalTxt,
+        empty: '(아직 저장된 담임 최종본이 없습니다. AI 문장 다듬기 결과를 입력하거나 왼쪽 두 버전 중 하나를 채택하세요.)',
+        actionLabel: '담임 최종본 직접 수정하기'
+      }
+    ];
+
+    const grid = document.getElementById('threeWayCompareGrid');
+    grid.innerHTML = cols.map(c => {
+      const b = calcBytes(c.text);
+      const pct = Math.round((b / lim.max) * 100);
+      const over = b > lim.max;
+      const neisW = scanNeisWarnings(c.text);
+      return `
+        <div class="rounded-xl border ${c.tone} flex flex-col overflow-hidden">
+          <div class="px-3 py-2 ${c.headerCls} flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold">${c.title}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/80">${c.badge}</span>
+          </div>
+          <div class="px-3 py-1.5 border-b border-slate-200/70 bg-white flex items-center justify-between text-[11px]">
+            <span class="font-mono font-bold ${over ? 'text-rose-600' : 'text-slate-700'}">${b.toLocaleString()}B / ${lim.max.toLocaleString()}B (${pct}%)</span>
+            ${neisW.length ? `<span class="text-rose-600 font-bold">금지어 ${neisW.length}건</span>` : `<span class="text-emerald-700 font-semibold">금지어 없음</span>`}
+          </div>
+          <div class="p-3 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap flex-1 min-h-[150px] max-h-[300px] overflow-y-auto thin-scroll bg-white/70">${c.text.trim() ? escHtml(c.text) : `<span class="text-slate-400">${c.empty}</span>`}</div>
+          <div class="p-2 bg-white border-t border-slate-200/70 flex justify-end">
+            <button type="button" data-compare-adopt="${c.key}" ${c.key !== 'final' && !c.text.trim() ? 'disabled' : ''}
+              class="px-2.5 py-1.5 text-[11px] font-bold rounded-lg transition ${c.key === 'final' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-slate-900 hover:bg-slate-800 text-white disabled:opacity-40'}">
+              ${c.actionLabel}
+            </button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderOverviewTab(st) {
+    const crossDups = scanCrossAreaDuplicates(st);
+    const crossKeywords = crossDups.map(d => d.word);
+    const areas = [
+      { key: 'jayul', name: '자율·자치활동', badge: '앞면 공개' },
+      { key: 'jinro', name: '진로활동', badge: '뒷면 공개' },
+      { key: 'haengbal', name: '행동특성·종합의견', badge: '학생 비공개' }
+    ];
+
+    // 1) Top 3-area summary strip
+    document.getElementById('overviewSummaryGrid').innerHTML = areas.map(a => {
+      const lim = getLimit(a.key);
+      const txt = getEffectiveText(st, a.key);
+      const b = calcBytes(txt);
+      const pct = Math.min(100, Math.round((b / lim.max) * 100));
+      const isFinal = hasFinalOverride(st, a.key);
+      const neisW = scanNeisWarnings(txt);
+      const dupW = scanDuplicateKeywords(txt, a.key);
+      const statusColor = b > lim.max ? 'text-rose-600' : (b < lim.min ? 'text-amber-600' : 'text-emerald-700');
+      const barColor = b > lim.max ? 'bg-rose-500' : (b < lim.min ? 'bg-amber-400' : 'bg-emerald-500');
+      return `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-slate-900">${a.name}</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isFinal ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">
+              ${isFinal ? '✅ 담임 최종본' : '🧩 블록 조합안'}
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-mono font-bold ${statusColor}">${b.toLocaleString()}B / ${lim.max.toLocaleString()}B</span>
+            <span class="text-[11px] text-slate-500">${b > lim.max ? '초과' : (b < lim.min ? '분량 부족' : '적정')}</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div class="h-full ${barColor}" style="width:${pct}%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] pt-0.5">
+            <span class="${neisW.length ? 'text-rose-600 font-bold' : 'text-slate-500'}">금지어 ${neisW.length}건</span>
+            <span class="${dupW.length ? 'text-amber-700 font-bold' : 'text-slate-500'}">내부 중복 ${dupW.length}건</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    // 2) Left: AI Review Feedback Log
+    const rLog = st.reviewLog || { text: '', updatedAt: '' };
+    document.getElementById('reviewLogTextarea').value = rLog.text || '';
+    document.getElementById('reviewLogSavedAt').textContent = rLog.updatedAt ? `최근 저장: ${rLog.updatedAt}` : '저장된 기록 없음';
+
+    // 3) Right: 3-Area Simultaneous Cards with cross-area keyword highlight
+    document.getElementById('overviewThreeCards').innerHTML = areas.map(a => {
+      const lim = getLimit(a.key);
+      const txt = getEffectiveText(st, a.key);
+      const b = calcBytes(txt);
+      const isFinal = hasFinalOverride(st, a.key);
+      return `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 overflow-hidden">
+          <div class="px-3.5 py-2 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-slate-900">${a.name}</span>
+              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${b.toLocaleString()}B / ${lim.max.toLocaleString()}B</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isFinal ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-600'}">${isFinal ? '최종본' : '조합안'}</span>
+            </div>
+            <button type="button" data-jump-area="${a.key}" class="px-2.5 py-1 text-[11px] font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
+              이 영역 수정하기 ↗
+            </button>
+          </div>
+          <div class="p-3.5 text-xs leading-relaxed text-slate-800 whitespace-pre-wrap bg-white/80 max-h-48 overflow-y-auto thin-scroll">${txt.trim() ? highlightCrossKeywords(txt, crossKeywords) : '<span class="text-slate-400">(작성된 내용이 없습니다)</span>'}</div>
+        </div>`;
+    }).join('');
+
+    // 4) Bottom: Existing NEIS & Admission-Officer Analysis Panel
+    renderAnalysisPanel(st);
   }
 
   function renderMainEditor() {
@@ -1415,68 +1849,113 @@ ${h}
     document.getElementById('stCareerInput').value = st.career || '';
     document.getElementById('stMemoInput').value = st.memo || '';
 
+    let totalWarns = 0;
     ['jayul', 'jinro', 'haengbal'].forEach(ak => {
-      const b = calcBytes(getEffectiveText(st, ak));
+      const txt = getEffectiveText(st, ak);
+      const b = calcBytes(txt);
+      const lim = getLimit(ak);
       const cap = ak.charAt(0).toUpperCase() + ak.slice(1);
       document.getElementById(`tabBytes${cap}`).textContent = `${b.toLocaleString()}B`;
       const fPill = document.getElementById(`tabFinal${cap}`);
       if (hasFinalOverride(st, ak)) fPill.classList.remove('hidden');
       else fPill.classList.add('hidden');
+      if (b > lim.max) totalWarns++;
+      totalWarns += scanNeisWarnings(txt).length;
     });
+    const crossCount = scanCrossAreaDuplicates(st).length;
+    const ovWarn = document.getElementById('tabOverviewWarn');
+    if (ovWarn) ovWarn.textContent = (totalWarns + crossCount) > 0 ? `점검 ${totalWarns + crossCount}건` : '양호 ✓';
 
     document.querySelectorAll('.area-tab').forEach(btn => {
       const isAct = btn.dataset.area === state.activeArea;
-      btn.className = isAct
-        ? 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-slate-900 text-white border-slate-900 shadow-sm'
-        : 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+      if (btn.dataset.area === 'overview') {
+        btn.className = isAct
+          ? 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-indigo-700 text-white border-indigo-700 shadow-sm'
+          : 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-indigo-50 text-indigo-900 border-indigo-200 hover:bg-indigo-100';
+      } else {
+        btn.className = isAct
+          ? 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-slate-900 text-white border-slate-900 shadow-sm'
+          : 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
+      }
     });
 
-    renderAnalysisPanel(st);
+    if (state.activeArea === 'overview') {
+      document.getElementById('singleAreaWorkspace').classList.add('hidden');
+      document.getElementById('overviewTabPanel').classList.remove('hidden');
+      renderOverviewTab(st);
+      return;
+    }
+
+    document.getElementById('overviewTabPanel').classList.add('hidden');
+    document.getElementById('singleAreaWorkspace').classList.remove('hidden');
 
     const lim = getLimit(state.activeArea);
     const compiledText = compileSectionText(st, state.activeArea);
-    const savedFinal = String(st.finalOverride[state.activeArea] || '');
+    const savedConverted = String((st.convertedDraft && st.convertedDraft[state.activeArea]) || '');
+    const savedFinal = String((st.finalOverride && st.finalOverride[state.activeArea]) || '');
     const isFinalSaved = !!savedFinal.trim();
-    const isFinalView = state.draftViewMode === 'final';
+    const isConvertedSaved = !!savedConverted.trim();
+    const vm = state.draftViewMode;
 
-    const btnMB = document.getElementById('btnModeBlocks');
-    const btnMF = document.getElementById('btnModeFinal');
-    btnMB.className = !isFinalView
-      ? 'px-3 py-1.5 text-xs font-bold rounded-lg transition bg-white text-slate-900 shadow-xs'
-      : 'px-3 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900';
-    btnMF.className = isFinalView
-      ? 'px-3 py-1.5 text-xs font-bold rounded-lg transition bg-indigo-600 text-white shadow-xs flex items-center gap-1.5'
-      : 'px-3 py-1.5 text-xs font-bold rounded-lg transition text-slate-600 hover:text-slate-900 flex items-center gap-1.5';
+    const modeBtnMap = [
+      ['btnModeBlocks', 'blocks', 'bg-white text-slate-900 shadow-xs'],
+      ['btnModeConverted', 'converted', 'bg-amber-500 text-white shadow-xs'],
+      ['btnModeFinal', 'final', 'bg-indigo-600 text-white shadow-xs'],
+      ['btnModeCompare', 'compare', 'bg-slate-900 text-white shadow-xs']
+    ];
+    modeBtnMap.forEach(([id, key, actCls]) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const base = 'px-2.5 py-1.5 text-xs font-bold rounded-lg transition flex items-center gap-1 ';
+      el.className = base + (vm === key ? actCls : 'text-slate-600 hover:text-slate-900');
+    });
 
     const dot = document.getElementById('finalSavedDot');
-    if (isFinalSaved) dot.classList.remove('hidden');
-    else dot.classList.add('hidden');
+    if (isFinalSaved) dot.classList.remove('hidden'); else dot.classList.add('hidden');
+    const cDot = document.getElementById('convertedSavedDot');
+    if (isConvertedSaved) cDot.classList.remove('hidden'); else cDot.classList.add('hidden');
 
     const pill = document.getElementById('activeSourcePill');
     if (isFinalSaved) {
-      pill.textContent = '✅ 시트·NEIS 반영 중: 담임 최종 완성본';
+      pill.textContent = '✅ 현재 반영 기준: 담임 최종본';
       pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200';
     } else {
-      pill.textContent = '🧩 시트·NEIS 반영 중: 블록 조합안';
+      pill.textContent = '🧩 현재 반영 기준: 블록 조합안';
       pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
     }
 
-    if (isFinalView) {
-      document.getElementById('draftSectionLabel').textContent = `${lim.label} 담임 최종 완성본`;
-      document.getElementById('blockModeActions').classList.add('hidden');
-      document.getElementById('finalModeActions').classList.remove('hidden');
-      document.getElementById('compiledTextBox').classList.add('hidden');
-      document.getElementById('finalOverrideBox').classList.remove('hidden');
+    // Toggle editor mode panels
+    ['blockModeActions', 'convertedModeActions', 'finalModeActions'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    ['compiledTextBox', 'convertedDraftBox', 'finalOverrideBox', 'threeWayCompareBox'].forEach(id => document.getElementById(id).classList.add('hidden'));
+    document.getElementById('draftMetaRow').classList.remove('hidden');
+    document.getElementById('byteProgressWrap').classList.remove('hidden');
 
+    if (vm === 'compare') {
+      document.getElementById('draftMetaRow').classList.add('hidden');
+      document.getElementById('byteProgressWrap').classList.add('hidden');
+      document.getElementById('neisWarningBox').classList.add('hidden');
+      document.getElementById('dupWarningBox').classList.add('hidden');
+      document.getElementById('threeWayCompareBox').classList.remove('hidden');
+      renderThreeWayCompare(st, state.activeArea);
+    } else if (vm === 'converted') {
+      document.getElementById('draftSectionLabel').textContent = `${lim.label} 원문 변환 결과`;
+      document.getElementById('convertedModeActions').classList.remove('hidden');
+      document.getElementById('convertedDraftBox').classList.remove('hidden');
+      const cta = document.getElementById('convertedDraftTextarea');
+      cta.value = savedConverted;
+      document.getElementById('convertedDiffBadge').textContent = isConvertedSaved ? '저장된 변환본 있음' : '아직 저장된 변환본 없음';
+      updateDraftMeterAndWarnings(cta.value, state.activeArea);
+    } else if (vm === 'final') {
+      document.getElementById('draftSectionLabel').textContent = `${lim.label} 담임 최종본`;
+      document.getElementById('finalModeActions').classList.remove('hidden');
+      document.getElementById('finalOverrideBox').classList.remove('hidden');
       const ta = document.getElementById('finalOverrideTextarea');
       ta.value = savedFinal;
       document.getElementById('finalDiffBadge').textContent = isFinalSaved ? '저장된 최종본 적용 중' : '아직 저장된 최종본 없음';
       updateDraftMeterAndWarnings(ta.value, state.activeArea);
     } else {
       document.getElementById('draftSectionLabel').textContent = `${lim.label} 블록 조합안`;
-      document.getElementById('finalModeActions').classList.add('hidden');
       document.getElementById('blockModeActions').classList.remove('hidden');
-      document.getElementById('finalOverrideBox').classList.add('hidden');
       document.getElementById('compiledTextBox').classList.remove('hidden');
       document.getElementById('compiledTextBox').textContent = compiledText || '(포함된 문장이 없습니다. 아래 목록에서 문장을 넣거나 [📥 활동 자료 적립]으로 자료를 올려 주세요.)';
       updateDraftMeterAndWarnings(compiledText, state.activeArea);
@@ -2438,18 +2917,25 @@ ${h}
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">현재 모드</label>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4)' : '로컬/체험 모드 (v4)'}</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.1)' : '로컬/체험 모드 (v4.1)'}</div>
         </div>
 
-        <!-- Class Metadata (Multi-Teacher / New Year) -->
+        <!-- Class Metadata & Linked App URL -->
         <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
-          <div class="font-bold text-blue-900">🏫 학급 정보 설정 (새 학기 · 타 학급 공용)</div>
+          <div class="font-bold text-blue-900">🏫 학급 정보 및 연계 웹앱 설정</div>
           <div class="grid grid-cols-3 gap-2">
             <input id="mMetaYear" type="text" value="${escHtml(m.year)}" placeholder="2027학년도" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
             <input id="mMetaSchool" type="text" value="${escHtml(m.school)}" placeholder="태장고등학교" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
             <input id="mMetaGC" type="text" value="${escHtml(m.gradeClass)}" placeholder="2학년 7반" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
           </div>
-          <button type="button" id="mBtnSaveMeta" class="w-full py-2 font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">학급 정보 저장</button>
+          <div class="pt-1 space-y-1.5">
+            <div class="text-[11px] font-bold text-blue-900">🔗 좌측 하단 앱서랍 연계 웹앱 (새 탭 열기 · 깃허브 이전 시 여기서 주소 변경)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="mLinkedName" type="text" value="${escHtml(m.linkedAppName || DEFAULT_LINKED_APP_NAME)}" placeholder="수행평가입력기" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
+              <input id="mLinkedUrl" type="url" value="${escHtml(m.linkedAppUrl || DEFAULT_LINKED_APP_URL)}" placeholder="https://..." class="sm:col-span-2 px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg font-mono text-[11px]">
+            </div>
+          </div>
+          <button type="button" id="mBtnSaveMeta" class="w-full py-2 font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">학급 정보 · 연계 앱 주소 저장</button>
         </div>
 
         <!-- New Semester Roster Setup -->
@@ -2478,7 +2964,9 @@ ${h}
       state.classMeta = {
         year: document.getElementById('mMetaYear').value.trim() || DEFAULT_CLASS_META.year,
         school: document.getElementById('mMetaSchool').value.trim() || DEFAULT_CLASS_META.school,
-        gradeClass: document.getElementById('mMetaGC').value.trim() || DEFAULT_CLASS_META.gradeClass
+        gradeClass: document.getElementById('mMetaGC').value.trim() || DEFAULT_CLASS_META.gradeClass,
+        linkedAppName: document.getElementById('mLinkedName').value.trim() || DEFAULT_LINKED_APP_NAME,
+        linkedAppUrl: document.getElementById('mLinkedUrl').value.trim() || DEFAULT_LINKED_APP_URL
       };
       applyClassMetaUI();
       saveLocalState();
@@ -2706,7 +3194,7 @@ ${h}
     document.getElementById('btnStartDemo').addEventListener('click', () => {
       const demo = createDemoPayload();
       enterWorkspace('demo', demo.students);
-      showToast('가상 샘플 2명으로 v4 체험 모드를 시작했습니다.', 'info');
+      showToast('가상 샘플 2명으로 v4.1 체험 모드를 시작했습니다.', 'info');
     });
 
     document.getElementById('btnResumeLocal').addEventListener('click', () => {
@@ -2872,7 +3360,7 @@ ${h}
     });
     document.getElementById('btnCopyAiPolishPrompt').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
-      copyToClipboard(buildAreaPolishPrompt(st, state.activeArea), `${st.name}(${st.career}) 맞춤 AI 윤문 프롬프트를 복사했습니다.`);
+      copyToClipboard(buildAreaPolishPrompt(st, state.activeArea), `${st.name}(${st.career}) 맞춤 AI 문장 다듬기 프롬프트를 복사했습니다.`);
     });
     document.getElementById('btnCopyAllAreasPrompt').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
@@ -2926,7 +3414,7 @@ ${h}
         try {
           showToast(`${st.num}번 ${st.name} 최종 완성본을 시트에 저장 중...`, 'info');
           const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: true });
-          if (res.ok) showToast('최종 완성본이 구글 시트 「최종안(12.08.)」에 저장되었습니다.', 'success');
+          if (res.ok) { state.hasUnsavedServerEdits = false; showToast('담임 최종본이 구글 시트 「최종안(12.08.)」에 저장되었습니다.', 'success'); }
           else showToast(res.message || '저장 실패', 'error');
         } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
       } else {
@@ -3041,7 +3529,7 @@ ${h}
         try {
           showToast(`${st.num}번 ${st.name} 시트 저장 중...`, 'info');
           const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: true });
-          if (res.ok) showToast(res.message || '구글 시트에 저장했습니다.', 'success');
+          if (res.ok) { state.hasUnsavedServerEdits = false; showToast(res.message || '구글 시트에 저장했습니다.', 'success'); }
           else showToast(res.message || '저장 실패', 'error');
         } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
       } else {
@@ -3059,6 +3547,277 @@ ${h}
     document.getElementById('btnCloseModal').addEventListener('click', closeModal);
     document.getElementById('modalOverlay').addEventListener('click', e => {
       if (e.target.id === 'modalOverlay') closeModal();
+    });
+
+    // ==================== v4.1: Mode Switchers (Converted & 3-Way Compare) ====================
+    document.getElementById('btnModeConverted').addEventListener('click', () => {
+      state.draftViewMode = 'converted';
+      renderMainEditor();
+    });
+    document.getElementById('btnModeCompare').addEventListener('click', () => {
+      state.draftViewMode = 'compare';
+      renderMainEditor();
+    });
+
+    document.getElementById('convertedDraftTextarea').addEventListener('input', e => {
+      updateDraftMeterAndWarnings(e.target.value, state.activeArea);
+      document.getElementById('convertedDiffBadge').textContent = '미저장 변경사항 있음';
+    });
+
+    document.getElementById('btnSaveConverted').addEventListener('click', async () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const val = document.getElementById('convertedDraftTextarea').value.trim();
+      recordUndo(st);
+      st.convertedDraft[state.activeArea] = val;
+      saveLocalState();
+      renderAll();
+      if (state.mode === 'server') {
+        try {
+          const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: false });
+          if (res.ok) { state.hasUnsavedServerEdits = false; showToast('원문 변환 결과를 시트에 저장했습니다.', 'success'); }
+          else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+      } else {
+        showToast('원문 변환 결과를 저장했습니다.', 'success');
+      }
+    });
+
+    document.getElementById('btnSendConvertedToFinal').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const val = document.getElementById('convertedDraftTextarea').value.trim();
+      if (!val) { showToast('먼저 변환 결과를 입력해 주세요.', 'warn'); return; }
+      st.convertedDraft[state.activeArea] = val;
+      saveLocalState();
+      state.draftViewMode = 'final';
+      renderMainEditor();
+      const ta = document.getElementById('finalOverrideTextarea');
+      ta.value = val;
+      updateDraftMeterAndWarnings(val, state.activeArea);
+      document.getElementById('finalDiffBadge').textContent = '원문 변환 결과를 가져왔습니다 (저장 버튼을 눌러 확정하세요)';
+      ta.focus();
+    });
+
+    document.getElementById('btnClearConverted').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.convertedDraft[state.activeArea] = '';
+      saveLocalState();
+      renderMainEditor();
+      showToast('원문 변환 결과를 비웠습니다.', 'info');
+    });
+
+    // 3-Way Compare adopt buttons
+    document.getElementById('threeWayCompareGrid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-compare-adopt]');
+      if (!btn) return;
+      const st = getCurrentStudent(); if (!st) return;
+      const src = btn.dataset.compareAdopt;
+      if (src === 'final') {
+        state.draftViewMode = 'final';
+        renderMainEditor();
+        document.getElementById('finalOverrideTextarea').focus();
+        return;
+      }
+      const picked = src === 'blocks'
+        ? compileSectionText(st, state.activeArea)
+        : String((st.convertedDraft && st.convertedDraft[state.activeArea]) || '').trim();
+      if (!picked) { showToast('채택할 내용이 비어 있습니다.', 'warn'); return; }
+      state.draftViewMode = 'final';
+      renderMainEditor();
+      const ta = document.getElementById('finalOverrideTextarea');
+      ta.value = picked;
+      updateDraftMeterAndWarnings(picked, state.activeArea);
+      document.getElementById('finalDiffBadge').textContent = '비교 화면에서 채택함 ([최종본 저장 · 확정]을 눌러 반영하세요)';
+      showToast('선택한 버전을 담임 최종본 입력창에 불러왔습니다.', 'info');
+      ta.focus();
+    });
+
+    // ==================== v4.1: 4th Overview Tab Events ====================
+    document.getElementById('overviewThreeCards').addEventListener('click', e => {
+      const btn = e.target.closest('[data-jump-area]');
+      if (!btn) return;
+      state.activeArea = btn.dataset.jumpArea;
+      syncDraftModeForSelection();
+      renderMainEditor();
+    });
+
+    document.getElementById('btnSaveReviewLog').addEventListener('click', async () => {
+      const st = getCurrentStudent(); if (!st) return;
+      const txt = document.getElementById('reviewLogTextarea').value.trim();
+      const now = new Date();
+      const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      st.reviewLog = { text: txt, updatedAt: txt ? stamp : '' };
+      saveLocalState();
+      document.getElementById('reviewLogSavedAt').textContent = txt ? `최근 저장: ${stamp}` : '저장된 기록 없음';
+      if (state.mode === 'server') {
+        try {
+          const res = await callApi({ action: 'saveStudent', student: st, syncFinalSheet: false });
+          if (res.ok) { state.hasUnsavedServerEdits = false; showToast('AI 점검 결과를 시트에 저장했습니다.', 'success'); }
+          else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+      } else {
+        showToast('AI 점검 결과를 저장했습니다.', 'success');
+      }
+    });
+
+    document.getElementById('btnClearReviewLog').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.reviewLog = { text: '', updatedAt: '' };
+      document.getElementById('reviewLogTextarea').value = '';
+      document.getElementById('reviewLogSavedAt').textContent = '저장된 기록 없음';
+      saveLocalState();
+      showToast('AI 점검 결과 기록을 비웠습니다.', 'info');
+    });
+
+    // ==================== v4.1: Help Popover ('?') & Right Slide Guide Drawer ====================
+    const helpPop = document.getElementById('helpPopover');
+    function hideHelpPopover() { helpPop.classList.add('hidden'); }
+    function showHelpPopover(anchorBtn, key) {
+      const info = HELP_POPOVER_DATA[key];
+      if (!info) return;
+      const bEl = document.getElementById('helpPopBadge');
+      bEl.textContent = info.badge;
+      bEl.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + info.badgeCls;
+      document.getElementById('helpPopTitle').textContent = info.title;
+      document.getElementById('helpPopBody').innerHTML = `
+        <div><strong class="text-amber-300">이럴 때만 쓰세요:</strong> ${escHtml(info.when)}</div>
+        <div><strong class="text-sky-300">복사 후 할 일:</strong> ${escHtml(info.how)}</div>
+      `;
+      helpPop.classList.remove('hidden');
+      const rect = anchorBtn.getBoundingClientRect();
+      const popW = helpPop.offsetWidth || 320;
+      const popH = helpPop.offsetHeight || 130;
+      let left = Math.min(window.innerWidth - popW - 12, Math.max(12, rect.left - popW / 2 + 12));
+      let top = rect.top - popH - 10;
+      if (top < 12) top = rect.bottom + 10;
+      helpPop.style.left = `${left}px`;
+      helpPop.style.top = `${top}px`;
+    }
+
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('.help-pop-btn');
+      if (btn) {
+        e.stopPropagation();
+        const key = btn.dataset.helpKey;
+        if (!helpPop.classList.contains('hidden') && helpPop.dataset.activeKey === key) {
+          hideHelpPopover();
+        } else {
+          helpPop.dataset.activeKey = key;
+          showHelpPopover(btn, key);
+        }
+        return;
+      }
+      if (!helpPop.classList.contains('hidden') && !e.target.closest('#helpPopover')) {
+        hideHelpPopover();
+      }
+      const fabWrap = document.getElementById('appDrawerWrap');
+      const fabMenu = document.getElementById('appDrawerMenu');
+      if (fabMenu && !fabMenu.classList.contains('hidden') && !fabWrap.contains(e.target)) {
+        fabMenu.classList.add('hidden');
+      }
+    });
+    document.getElementById('btnCloseHelpPop').addEventListener('click', hideHelpPopover);
+
+    const guideDrawer = document.getElementById('guideDrawer');
+    const toggleGuide = () => guideDrawer.classList.toggle('hidden');
+    document.getElementById('btnOpenGuide').addEventListener('click', toggleGuide);
+    document.getElementById('btnInlineGuideTrigger').addEventListener('click', () => guideDrawer.classList.remove('hidden'));
+    document.getElementById('btnCloseGuide').addEventListener('click', () => guideDrawer.classList.add('hidden'));
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        hideHelpPopover();
+        guideDrawer.classList.add('hidden');
+        document.getElementById('appDrawerMenu').classList.add('hidden');
+      }
+    });
+
+    // ==================== v4.1: Bottom-Left App Drawer Launcher + Unsaved Warning ====================
+    function checkUnsavedChanges() {
+      const st = getCurrentStudent();
+      if (!st) return false;
+      if (state.activeArea !== 'overview') {
+        if (state.draftViewMode === 'final') {
+          const cur = document.getElementById('finalOverrideTextarea').value.trim();
+          if (cur !== String((st.finalOverride && st.finalOverride[state.activeArea]) || '').trim()) return true;
+        }
+        if (state.draftViewMode === 'converted') {
+          const cur = document.getElementById('convertedDraftTextarea').value.trim();
+          if (cur !== String((st.convertedDraft && st.convertedDraft[state.activeArea]) || '').trim()) return true;
+        }
+      } else {
+        const cur = document.getElementById('reviewLogTextarea').value.trim();
+        if (cur !== String((st.reviewLog && st.reviewLog.text) || '').trim()) return true;
+      }
+      return !!state.hasUnsavedServerEdits;
+    }
+
+    function openNavConfirm(title, desc, actionLabel, onConfirm) {
+      document.getElementById('appDrawerMenu').classList.add('hidden');
+      const dirty = checkUnsavedChanges();
+      const body = `
+        <div class="space-y-3 text-xs">
+          <p class="text-slate-700 leading-relaxed">${escHtml(desc)}</p>
+          ${dirty ? `
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold">
+              ⚠ 저장하지 않은 변경사항이 있습니다. 저장 없이 진행하시겠습니까?
+            </div>
+          ` : `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-600">
+              ※ 현재 브라우저 자동 백업은 유지됩니다.
+            </div>
+          `}
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="mNavCancel" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+        <button type="button" id="mNavOk" class="px-4 py-2 text-xs font-bold ${dirty ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white rounded-lg">${escHtml(actionLabel)}</button>
+      `;
+      openModal(title, body, footer);
+      document.getElementById('mNavCancel').addEventListener('click', closeModal);
+      document.getElementById('mNavOk').addEventListener('click', () => {
+        closeModal();
+        onConfirm();
+      });
+    }
+
+    document.getElementById('appDrawerFab').addEventListener('click', e => {
+      e.stopPropagation();
+      document.getElementById('appDrawerMenu').classList.toggle('hidden');
+    });
+
+    document.getElementById('btnNavAppDrawer').addEventListener('click', () => {
+      openNavConfirm(
+        '🏠 앱서랍으로 이동할까요?',
+        '앱서랍(knsupolo.github.io/app-drawer/)으로 이동합니다. 이동 후 앱서랍에서 다시 돌아올 수 있습니다.',
+        '앱서랍으로 이동',
+        () => {
+          try {
+            localStorage.setItem('appDrawer_lastApp', JSON.stringify({ name: '생기부 통합 관리', url: window.location.href, at: Date.now() }));
+          } catch (e) { /* ignore */ }
+          window.location.href = APP_DRAWER_URL;
+        }
+      );
+    });
+
+    document.getElementById('btnNavReloadApp').addEventListener('click', () => {
+      openNavConfirm(
+        '🔄 이 앱을 다시 실행할까요?',
+        '현재 생기부 웹앱을 새로고침하여 초기 상태로 다시 불러옵니다.',
+        '다시 실행',
+        () => { window.location.reload(); }
+      );
+    });
+
+    document.getElementById('btnNavLinkedApp').addEventListener('click', () => {
+      const m = state.classMeta || DEFAULT_CLASS_META;
+      const appName = m.linkedAppName || DEFAULT_LINKED_APP_NAME;
+      const appUrl = m.linkedAppUrl || DEFAULT_LINKED_APP_URL;
+      openNavConfirm(
+        `📝 ${appName}(으)로 이동할까요?`,
+        `${appName}을(를) 새 탭에서 엽니다. 현재 생기부 작업 화면은 그대로 유지됩니다.`,
+        '새 탭에서 열기 ↗',
+        () => { window.open(appUrl, '_blank', 'noopener,noreferrer'); }
+      );
     });
   }
 
