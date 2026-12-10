@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2026 태장고 2-7 생기부 통합 관리 웹앱 v2</title>
+  <title>생기부 통합 관리 웹앱 v4</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     body {
       font-family: 'Pretendard', 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -40,11 +41,11 @@
     <div class="w-full max-w-lg bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
       <div class="bg-slate-900 text-white px-6 py-5">
         <div class="flex items-center justify-between">
-          <div class="text-xs font-semibold tracking-wider text-blue-300 uppercase">2026학년도 태장고등학교 2학년 7반</div>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">v2.0</span>
+          <div id="authSubtitle" class="text-xs font-semibold tracking-wider text-blue-300 uppercase">2026학년도 태장고등학교 2학년 7반</div>
+          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/40">v4.0</span>
         </div>
         <h1 class="text-xl font-bold mt-1">학교생활기록부 통합 관리 웹앱</h1>
-        <p class="text-xs text-slate-300 mt-1">GitHub Pages 보안 프론트엔드 · 중복 경고 · 2-모드 최종안 · 학생별 맞춤 행발</p>
+        <p class="text-xs text-slate-300 mt-1">상시 활동 자료 적립 · 입학사정관 분석 · 진로 맞춤 AI 프롬프트</p>
       </div>
 
       <div class="p-6 space-y-5">
@@ -62,7 +63,7 @@
           <p id="serverStatusText" class="text-xs text-slate-500 mt-1.5">Apps Script 배포 URL을 입력하고 연결 확인을 누르세요.</p>
         </div>
 
-        <!-- Dynamic Auth Form (Setup Password OR Login) -->
+        <!-- Dynamic Auth Form -->
         <div id="setupPwBox" class="hidden p-4 rounded-xl bg-blue-50 border border-blue-200 space-y-3">
           <div class="text-sm font-bold text-blue-900">최초 접속 · 초기 비밀번호 설정</div>
           <p class="text-xs text-blue-800">설정한 비밀번호는 Google Apps Script 내부에 암호화 저장되며 GitHub 코드에 노출되지 않습니다.</p>
@@ -122,18 +123,26 @@
   <div id="appShell" class="hidden flex-1 flex flex-col h-screen overflow-hidden">
     <!-- Top Header -->
     <header class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 border-b border-slate-800">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2.5 flex-wrap">
         <button id="btnToggleSidebar" type="button" class="lg:hidden px-2 py-1 rounded bg-slate-800 text-xs font-semibold">학생목록</button>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-sm sm:text-base">2-7 생기부 통합 관리</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">v2</span>
-            <span id="modeBadge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-600 text-white">로컬 모드</span>
-          </div>
+        <div class="flex items-center gap-2">
+          <span id="headerClassTitle" class="font-bold text-sm sm:text-base">2-7 생기부 통합 관리</span>
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">v4</span>
+          <span id="modeBadge" class="text-[11px] px-2 py-0.5 rounded-full font-semibold bg-emerald-600 text-white">로컬 모드</span>
+        </div>
+        <!-- v4 Workspace Switcher: 담임 생기부 vs 교과 세특 -->
+        <div class="inline-flex p-0.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px]">
+          <button id="btnWsHomeroom" type="button" class="px-2.5 py-1 rounded-md font-bold bg-blue-600 text-white transition">🏫 담임 생기부</button>
+          <button id="btnWsSubject" type="button" class="px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white transition">📚 교과 세특(준비중)</button>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btnActivityUpload" type="button"
+          class="px-2.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 rounded-lg transition shadow-xs"
+          title="활동 설문·엑셀·CSV 파일을 올려 열을 매핑하고 학생별 영역에 적립합니다">
+          📥 활동 자료 적립
+        </button>
         <button id="btnSaveServer" type="button"
           class="px-2.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 rounded-lg transition">
           시트 저장
@@ -161,9 +170,38 @@
       </div>
     </header>
 
-    <!-- Body Grid -->
-    <div class="flex-1 flex overflow-hidden relative">
-      <!-- Left Sidebar: 25 Students -->
+    <!-- ==================== SUBJECT (과세특) PLACEHOLDER WORKSPACE ==================== -->
+    <div id="subjectWorkspace" class="hidden flex-1 overflow-y-auto p-6 bg-slate-50 flex items-center justify-center">
+      <div class="max-w-xl w-full bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">교과 세특(과세특) 전용 모듈 · 설계 예정</span>
+          <span class="text-xs text-slate-400">담임 생기부와 데이터 완전 분리</span>
+        </div>
+        <h2 class="text-lg font-extrabold text-slate-900">📚 교과 세부능력 및 특기사항(과세특) 워크스페이스</h2>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          담임 생기부(자율·진로·행발)와 구조적으로 분리된 과세특 전용 공간입니다. 추후 구체화 시 아래 기능이 이 탭에 탑재됩니다.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1">① 담당 학급 · 수행평가 설계</div>
+            <div class="text-slate-600">다수 반 명부 관리 및 실기형·논술형·탐구형 수행평가 항목·배점 등록</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1">② 점수·성취수준 기반 적립</div>
+            <div class="text-slate-600">수행평가 점수/등급 구간별 기준 문구 + 개별 관찰 메모 자동 조합</div>
+          </div>
+        </div>
+        <div class="pt-2">
+          <button id="btnBackToHomeroom" type="button" class="px-4 py-2 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg transition">
+            🏫 담임 생기부(자율·진로·행발)로 돌아가기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== HOMEROOM BODY GRID ==================== -->
+    <div id="homeroomWorkspace" class="flex-1 flex overflow-hidden relative">
+      <!-- Left Sidebar: Students -->
       <aside id="studentSidebar" class="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col h-full absolute lg:static z-30 inset-y-0 left-0 -translate-x-full lg:translate-x-0 transition-transform">
         <div class="p-3 border-b border-slate-200 space-y-2">
           <input id="studentSearch" type="text" placeholder="번호·이름·희망분야 검색"
@@ -243,9 +281,33 @@
           </button>
         </div>
 
-        <!-- ==================== 2-MODE DRAFT EDITOR & LIVE INSPECTOR ==================== -->
+        <!-- ==================== v3/v4: 기재요령 · 입학사정관 종합 분석 패널 ==================== -->
+        <div id="analysisPanel" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-extrabold tracking-tight">📊 생기부 기재요령 · 입학사정관 기준 종합 분석 (자율·진로·행발)</span>
+              <span id="analysisLiveChips" class="flex items-center gap-1.5 flex-wrap"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnCopyReanalysisPrompt" type="button"
+                class="px-2.5 py-1 text-[11px] font-bold bg-indigo-500 hover:bg-indigo-400 text-white rounded-lg transition">
+                🔍 수정본 재분석 프롬프트 복사
+              </button>
+              <button id="btnToggleAnalysis" type="button"
+                class="px-2.5 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-slate-100 rounded-lg transition">
+                접기 ▲
+              </button>
+            </div>
+          </div>
+
+          <div id="analysisBody" class="p-4 space-y-3.5 text-xs">
+            <div id="realtimeDiagBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2"></div>
+            <div id="qualAnalysisBox" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- ==================== 2-MODE DRAFT EDITOR & AI PROMPT BAR ==================== -->
         <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
-          <!-- Mode Switcher Bar -->
           <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
             <div class="inline-flex p-1 rounded-xl bg-slate-100 gap-1">
               <button id="btnModeBlocks" type="button"
@@ -258,12 +320,29 @@
                 <span id="finalSavedDot" class="hidden w-2 h-2 rounded-full bg-indigo-500"></span>
               </button>
             </div>
-            <span id="activeSourcePill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-              현재 시트·NEIS 반영: 블록 조합안
-            </span>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnCopyRawToNeisPrompt" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg transition"
+                title="적립된 활동 원문(가공 전 메모 포함)을 NEIS 명사형 생기부 문장으로 일괄 변환하는 AI 프롬프트를 복사합니다">
+                📝 적립 원문 → NEIS 변환 복사
+              </button>
+              <button id="btnCopyAiPolishPrompt" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs"
+                title="학생 희망분야와 NEIS 지침, 중복 제거 조건을 포함한 맞춤형 AI 윤문 프롬프트를 복사합니다">
+                🤖 AI 윤문 프롬프트 복사
+              </button>
+              <button id="btnCopyAllAreasPrompt" type="button"
+                class="px-2.5 py-1.5 text-xs font-bold bg-violet-50 hover:bg-violet-100 text-violet-800 border border-violet-200 rounded-lg transition"
+                title="자율·진로·행발 3영역 전체를 한 번에 점검·중복 정리하는 프롬프트를 복사합니다">
+                📋 3영역 통합 점검 복사
+              </button>
+              <span id="activeSourcePill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                현재 시트·NEIS 반영: 블록 조합안
+              </span>
+            </div>
           </div>
 
-          <!-- Meter & Action Buttons -->
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
               <span id="draftSectionLabel" class="text-sm font-extrabold text-slate-900">자율·자치활동 블록 조합안</span>
@@ -271,7 +350,6 @@
               <span id="charBadge" class="text-xs text-slate-500">0자</span>
             </div>
 
-            <!-- Buttons for Block Assembly Mode -->
             <div id="blockModeActions" class="flex flex-wrap items-center gap-1.5">
               <button id="btnCopyDraft" type="button" class="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">조합안 복사</button>
               <button id="btnSendToFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">최종 완성본으로 가져오기 →</button>
@@ -279,7 +357,6 @@
               <button id="btnResetBaseline" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 rounded-lg transition">초안(12.08.) 복원</button>
             </div>
 
-            <!-- Buttons for Final Override Mode -->
             <div id="finalModeActions" class="hidden flex flex-wrap items-center gap-1.5">
               <button id="btnSaveFinalOverride" type="button" class="px-3 py-1.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">최종안 저장 · 확정</button>
               <button id="btnCopyFinal" type="button" class="px-3 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">NEIS 복사</button>
@@ -288,22 +365,18 @@
             </div>
           </div>
 
-          <!-- Byte Progress Bar -->
           <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div id="byteProgressBar" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%;"></div>
           </div>
 
-          <!-- NEIS Forbidden & Duplicate Keyword Warnings -->
           <div id="neisWarningBox" class="hidden px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium"></div>
           <div id="dupWarningBox" class="hidden px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium"></div>
 
-          <!-- Block Compiled Read-only View -->
           <div id="compiledTextBox" class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 text-sm leading-relaxed text-slate-900 whitespace-pre-wrap select-all min-h-[92px]"></div>
 
-          <!-- Final Override Editable View -->
           <div id="finalOverrideBox" class="hidden space-y-2">
             <textarea id="finalOverrideTextarea" rows="5"
-              placeholder="블록 조합안을 복사해 외부에서 매끄럽게 다듬은 뒤 여기에 붙여넣고 [최종안 저장 · 확정]을 누르세요. 저장된 최종 완성본은 아래 블록을 켜고 꺼도 덮어써지지 않으며, 시트 최종안(12.08.)과 NEIS 복사에 우선 반영됩니다."
+              placeholder="[🤖 AI 윤문 프롬프트 복사] 또는 [📝 적립 원문 → NEIS 변환 복사]로 다듬은 최종 문장을 여기에 붙여넣고 [최종안 저장 · 확정]을 누르세요."
               class="w-full p-3.5 rounded-lg bg-indigo-50/30 border-2 border-indigo-200 focus:border-indigo-500 focus:bg-white focus:outline-none text-sm leading-relaxed text-slate-900"></textarea>
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
               <span id="finalUnsavedHint">※ 수정 후 [최종안 저장 · 확정]을 누르면 브라우저 및 구글 시트 「최종안(12.08.)」에 즉시 반영됩니다.</span>
@@ -314,7 +387,6 @@
 
         <!-- ==================== BLOCK WORKSPACE (자율 / 진로) ==================== -->
         <div id="activityBlocksPanel" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-          <!-- Included (ON) -->
           <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
             <div class="flex items-center justify-between mb-3">
               <div>
@@ -326,12 +398,11 @@
             <div id="includedList" class="space-y-2.5"></div>
           </div>
 
-          <!-- Excluded (OFF) -->
           <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900">미포함 활동 목록 <span id="excCountBadge" class="text-slate-500">(0건)</span></h3>
-                <p class="text-[11px] text-slate-500">생기부 반영용 문장으로 준비되어 있으며, [넣기] 클릭 시 조합안에 즉시 추가됩니다.</p>
+                <h3 class="text-sm font-extrabold text-slate-900">미포함 · 적립 활동 목록 <span id="excCountBadge" class="text-slate-500">(0건)</span></h3>
+                <p class="text-[11px] text-slate-500">[📥 활동 자료 적립]으로 누적된 활동과 후보 문장이 여기에 쌓입니다.</p>
               </div>
               <button id="btnAddExcluded" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg whitespace-nowrap">+ 후보 추가</button>
             </div>
@@ -341,7 +412,6 @@
 
         <!-- ==================== HAENGBAL 3-AREA WORKSPACE ==================== -->
         <div id="haengbalPanel" class="hidden space-y-4">
-          <!-- Current Student's 행발 Blocks by 3 Areas -->
           <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
@@ -353,17 +423,16 @@
             <div id="haengbalCurrentList" class="space-y-2.5"></div>
           </div>
 
-          <!-- Per-Student Unique 3-Area × Sub-Area Candidates -->
           <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <div class="flex items-center gap-2 flex-wrap">
                   <h3 id="hbCandHeading" class="text-sm font-extrabold text-slate-900">이 학생 전용 행발 3영역 × 하위영역 맞춤 후보 문장</h3>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">전원 고유 · 학생 간 중복 0건</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">전원 고유 · 중복 경고 · 영역 교체 지원</span>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5">
-                  <span class="font-semibold text-emerald-700">✅ 근거 확인</span>은 누가기록·성찰지·생기부 활동에 직접 근거한 문장,
-                  <span class="font-semibold text-amber-700">🔍 담임 확인 후 사용</span>은 해당 학생 활동 기반으로 확장한 문장입니다. 카드를 클릭하면 바로 행발에 추가됩니다.
+                  기존 행발 본문과 겹치는 후보는 <span class="font-semibold text-amber-700">⚠ 기존 본문과 내용 유사</span>로 미리 알려 드립니다.
+                  900B를 넘을 때는 <strong>[+ 추가]</strong> 대신 <strong>[↻ 같은 영역 교체]</strong>를 누르면 기존 같은 영역 문장을 안전하게 대체(미포함 전환)합니다.
                 </p>
               </div>
               <button id="btnAddPreset" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg whitespace-nowrap">+ 이 학생 맞춤 문장 추가</button>
@@ -378,7 +447,7 @@
 
   <!-- ==================== MODAL CONTAINER ==================== -->
   <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div id="modalDialog" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+    <div id="modalDialog" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
         <h3 id="modalTitle" class="text-base font-extrabold text-slate-900">제목</h3>
         <button id="btnCloseModal" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg px-2">×</button>
@@ -401,9 +470,16 @@
    * ===================================================================== */
   const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbznU0TVeH4hH1-RjzmN7bPxUH79c3NCQ-lYj0jdHl1Qob61vKNahE806xhEfMZQ3TEO/exec';
 
-  const STORAGE_KEY_DATA = 'sgb_2026_2_7_state_v2';
+  const STORAGE_KEY_DATA = 'sgb_2026_2_7_state_v4';
   const STORAGE_KEY_URL  = 'sgb_2026_2_7_api_url_v1';
-  const STORAGE_KEY_BAKS = 'sgb_2026_2_7_local_backups_v2';
+  const STORAGE_KEY_BAKS = 'sgb_2026_2_7_local_backups_v4';
+  const STORAGE_KEY_META = 'sgb_2026_2_7_class_meta_v4';
+
+  const DEFAULT_CLASS_META = {
+    year: '2026학년도',
+    school: '태장고등학교',
+    gradeClass: '2학년 7반'
+  };
 
   const HAENGBAL_CATS = [
     { key: '1_인성·대인관계·봉사', label: '① 인성·대인관계·봉사', badge: 'bg-rose-50 text-rose-700 border-rose-200', subareas: ['배려·소통', '협업·신뢰', '봉사·나눔'] },
@@ -420,12 +496,15 @@
     '하여', '하고', '되는', '하는', '있는', '없는', '같은', '따른', '통한', '활동', '참여',
     '진행', '모습', '태도', '역량', '기여', '함양', '성장', '학생', '학급', '학교', '친구',
     '주제', '내용', '경험', '생각', '이해', '관심', '노력', '실천', '기반', '방안', '의견',
-    '모둠', '수행', '정리', '작성', '제시', '확인', '보여', '가지', '지닌', '매우', '항상'
+    '모둠', '수행', '정리', '작성', '제시', '확인', '보여', '가지', '지닌', '매우', '항상',
+    '분야', '진로', '역할', '맡아', '꾸준히', '성실히', '적극적', '원만하', '분위기', '구성원'
   ]);
 
   /* ==================== APP STATE ==================== */
   const state = {
     mode: 'local', // 'server' | 'local' | 'demo'
+    workspace: 'homeroom', // 'homeroom' | 'subject'
+    classMeta: deepClone(DEFAULT_CLASS_META),
     apiUrl: '',
     token: '',
     students: [],
@@ -433,9 +512,10 @@
     selectedNum: null,
     activeArea: 'jayul', // 'jayul' | 'jinro' | 'haengbal'
     draftViewMode: 'blocks', // 'blocks' | 'final'
+    analysisExpanded: true,
     searchQuery: '',
     statusFilter: '전체',
-    undoStack: {} // num -> previous student snapshot
+    undoStack: {}
   };
 
   /* ==================== UTILITIES ==================== */
@@ -459,7 +539,16 @@
     out.finalOverride.jinro = String(out.finalOverride.jinro || '');
     out.finalOverride.haengbal = String(out.finalOverride.haengbal || '');
     out.haengbalCandidates = Array.isArray(out.haengbalCandidates) ? out.haengbalCandidates : [];
+    out.analysis = (out.analysis && typeof out.analysis === 'object') ? out.analysis : null;
     return out;
+  }
+
+  function applyClassMetaUI() {
+    const m = state.classMeta || DEFAULT_CLASS_META;
+    const shortGc = String(m.gradeClass || '2학년 7반').replace(/학년\s*/g, '-').replace(/반/g, '').trim();
+    document.getElementById('authSubtitle').textContent = `${m.year} ${m.school} ${m.gradeClass}`;
+    document.getElementById('headerClassTitle').textContent = `${shortGc} 생기부 통합 관리`;
+    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4`;
   }
 
   function calcBytes(text) {
@@ -506,6 +595,9 @@
     });
     const commas = (text.match(/,/g) || []).length;
     if (commas >= 3) found.push(`쉼표 과다(${commas}회)`);
+    if (/(습니다|합니다|했다|하였다|이다|한다|해요)\./.test(text)) {
+      found.push('명사형 종결 위반(~다/요체)');
+    }
     return found;
   }
 
@@ -514,17 +606,23 @@
     return stripped.length >= 2 ? stripped : word;
   }
 
+  function extractContentStems(text) {
+    const rawWords = String(text || '').match(/[가-힣]{2,}/g) || [];
+    const stems = [];
+    rawWords.forEach(w => {
+      const s = stripKoParticle(w);
+      if (s.length >= 2 && !DUP_STOPWORDS.has(s)) stems.push(s);
+    });
+    return stems;
+  }
+
   function scanDuplicateKeywords(text, area) {
     const str = String(text || '').trim();
     if (!str) return { keywords: [], nearDupSentences: false };
 
-    const rawWords = str.match(/[가-힣]{2,}/g) || [];
+    const stems = extractContentStems(str);
     const counts = {};
-    rawWords.forEach(w => {
-      const stem = stripKoParticle(w);
-      if (stem.length < 2 || DUP_STOPWORDS.has(stem)) return;
-      counts[stem] = (counts[stem] || 0) + 1;
-    });
+    stems.forEach(s => { counts[s] = (counts[s] || 0) + 1; });
 
     const threshold = area === 'haengbal' ? 2 : 3;
     const keywords = Object.entries(counts)
@@ -533,25 +631,188 @@
       .slice(0, 6)
       .map(([w, c]) => `${w}(${c}회)`);
 
-    // Near-duplicate sentence check
     const sents = str.split(/(?<=\.)\s+/).map(s => s.trim()).filter(s => s.length >= 15);
     let nearDupSentences = false;
-    const tokenSets = sents.map(s => {
-      const ws = (s.match(/[가-힣]{2,}/g) || []).map(stripKoParticle).filter(w => !DUP_STOPWORDS.has(w));
-      return new Set(ws);
-    });
+    const tokenSets = sents.map(s => new Set(extractContentStems(s)));
     for (let i = 0; i < tokenSets.length && !nearDupSentences; i++) {
       for (let j = i + 1; j < tokenSets.length; j++) {
         const a = tokenSets[i], b = tokenSets[j];
         if (a.size < 4 || b.size < 4) continue;
         let inter = 0;
         a.forEach(tok => { if (b.has(tok)) inter++; });
-        const sim = inter / Math.min(a.size, b.size);
-        if (sim >= 0.65) { nearDupSentences = true; break; }
+        if (inter / Math.min(a.size, b.size) >= 0.65) { nearDupSentences = true; break; }
       }
     }
-
     return { keywords, nearDupSentences };
+  }
+
+  function detectCandidateOverlap(candText, existingText) {
+    const cSet = new Set(extractContentStems(candText));
+    const eSet = new Set(extractContentStems(existingText));
+    if (!cSet.size || !eSet.size) return { similar: false, shared: [] };
+    const shared = [];
+    cSet.forEach(tok => { if (eSet.has(tok)) shared.push(tok); });
+    const ratio = shared.length / cSet.size;
+    return { similar: shared.length >= 2 || ratio >= 0.35, shared: shared.slice(0, 4) };
+  }
+
+  function scanCrossAreaDuplicates(st) {
+    const jSet = new Set(extractContentStems(getEffectiveText(st, 'jayul')));
+    const cSet = new Set(extractContentStems(getEffectiveText(st, 'jinro')));
+    const hSet = new Set(extractContentStems(getEffectiveText(st, 'haengbal')));
+    const intersect = (a, b) => {
+      const out = [];
+      a.forEach(tok => { if (b.has(tok) && tok.length >= 3) out.push(tok); });
+      return out.slice(0, 5);
+    };
+    return {
+      jayulHaengbal: intersect(jSet, hSet),
+      jayulJinro: intersect(jSet, cSet),
+      jinroHaengbal: intersect(cSet, hSet)
+    };
+  }
+
+  /* ==================== CAREER-TAILORED AI PROMPT BUILDERS ==================== */
+  function getCareerProfileGuide(career) {
+    const c = String(career || '');
+    if (/교사|교육/.test(c)) return '학생 눈높이 소통력, 배움의 즐거움을 전하는 교육 철학, 인내심과 공동체 포용력, 교과 지식의 쉬운 전달력';
+    if (/생명|화학|화장품|농업|바이오|유전|간호|의료|보건/.test(c)) return '실험 설계·변인 통제 및 데이터 원인 분석, 교과 개념(화학·생명)의 실생활·산업 응용, 생명·환경 윤리 의식';
+    if (/전기|전자|기계|자동차|건축|핵융합|물리|항공|우주|파일럿|철도/.test(c)) return '수학·물리 기초 원리의 공학적 적용, 문제 정의·설계·실패 원인 분석, 안전 및 지속가능성 의식';
+    if (/소프트웨어|코딩|인공지능|보안|미디어|개발/.test(c)) return '알고리즘·논리적 문제 해결 설계, 기술의 사회적 가치 및 보안·신뢰성 인식, 협업 소통 역량';
+    if (/산업|컨설턴트|경영|경제|에이전트|마케팅/.test(c)) return '데이터·시장 분석력, 다양한 이해관계자 조율·협상 소통, 시스템 최적화 및 문제 해결 리더십';
+    if (/요리|조리|디자인|예술/.test(c)) return '창의적 기획력, 재료·원리에 대한 과학적·체계적 탐구심, 성실한 반복 실천과 사용자 공감 태도';
+    return '자기주도적 학업 탐구 깊이, 희망 진로와의 유기적 연결, 공동체 협업 및 책임감';
+  }
+
+  function buildRawToNeisPrompt(st, area) {
+    const lim = getLimit(area);
+    const blocks = (st.sections && st.sections[area]) ? st.sections[area] : [];
+    const guide = getCareerProfileGuide(st.career);
+    const itemsText = blocks.map((b, i) => {
+      const tag = (b.isRaw || String(b.category || '').includes('원문')) ? '[원문]' : (b.included ? '[포함]' : '[후보]');
+      return `${i + 1}. ${tag} ${b.title || '활동'}: ${String(b.text || '').trim()}`;
+    }).join('\n');
+
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — 적립 활동 원문 → ${lim.label} NEIS 완성본 작성 요청]
+
+1. 학생 정보 및 강조 포인트
+- 희망 진로/분야: ${st.career || '미정'}
+- 진로 맞춤 핵심 평가 포인트: ${guide}
+
+2. 작성 규칙 (NEIS 기재요령 엄수)
+- 대상 영역: ${lim.label}
+- 목표 분량: ${lim.minTarget}~${lim.maxTarget}바이트 (최대 ${lim.max}B 절대 초과 금지 / 한글 3B, 영문·공백 1B)
+- 아래 적립된 활동 원문과 후보 기록을 바탕으로 학생의 실제 활동·느낀 점·성장 과정을 자연스럽게 연결한 하나의 생기부 문단으로 작성해 주세요.
+- 구어체·감상적 표현은 객관적 관찰 및 명사형 종결('~함.', '~보임.', '~기름.')로 변환하고, 금지어(대회·수상·표창·자격증·논문·해외·학교명·방과후·특정 상표명)는 배제해 주세요.
+- 아래 기록에 없는 사실은 절대 창작하지 마세요.
+
+3. 이 학생의 적립 활동 목록 (${blocks.length}건)
+${itemsText || '(적립된 활동이 없습니다)'}
+
+4. 출력 형식
+- 바로 복사해 [담임 최종 완성본]에 붙여넣을 수 있는 최종 문단 1개 + 예상 바이트`;
+  }
+
+  function buildAreaPolishPrompt(st, area) {
+    const lim = getLimit(area);
+    const text = (state.draftViewMode === 'final')
+      ? (document.getElementById('finalOverrideTextarea').value.trim() || getEffectiveText(st, area))
+      : compileSectionText(st, area);
+    const curBytes = calcBytes(text);
+    const guide = getCareerProfileGuide(st.career);
+
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — ${lim.label} NEIS 최종 윤문 요청]
+
+1. 학생 정보 및 입학사정관 핵심 평가 포인트
+- 희망 진로/분야: ${st.career || '미정'}
+- 이 진로에서 강조되면 좋은 역량: ${guide}
+
+2. 필수 작성 지침 (NEIS 기재요령 엄수)
+- 대상 영역: ${lim.label}
+- 목표 분량: ${lim.minTarget}~${lim.maxTarget}바이트 (최대 ${lim.max}B 절대 초과 금지 / 한글 3B, 영문·공백 1B)
+- 문체: 명사형 종결('~함.', '~임.', '~보임.', '~기대됨.' 등), 쉼표 남용 금지
+- 금지어 배제: 대회·수상·표창·장학·자격증·논문·해외·유학·학교명·방과후·특정 상표/툴명 사용 금지
+- 중복·군더더기 압축: 같은 활동·표현의 반복과 바이트만 잡아먹는 추상적 미사여구를 과감히 줄이고, 앞뒤 문맥이 자연스럽게 이어지도록 다듬어 주세요.
+- 사실 엄수: 아래 초안에 없는 활동·성과·수치는 절대 창작하지 마세요.
+
+3. 현재 조합 문안 (현재 ${curBytes}B)
+"""
+${text}
+"""
+
+4. 출력 형식
+- 바로 복사해 붙여넣을 수 있는 [최종 윤문 완성본] 1개 (예상 바이트 함께 표기)
+- [삭제·압축한 중복/불필요 표현] 2~3줄 요약`;
+  }
+
+  function buildAllAreasPrompt(st) {
+    const j = getEffectiveText(st, 'jayul');
+    const c = getEffectiveText(st, 'jinro');
+    const h = getEffectiveText(st, 'haengbal');
+    const guide = getCareerProfileGuide(st.career);
+
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — 자율·진로·행발 3영역 통합 중복 제거 및 윤문 요청]
+
+1. 학생 정보
+- 희망 진로/분야: ${st.career || '미정'}
+- 진로 맞춤 핵심 평가 포인트: ${guide}
+
+2. 통합 점검 목표
+- 자율·진로·행발 3개 영역에 걸쳐 똑같은 직책·활동이 중복 서술된 부분을 정리해 영역별 역할을 명확히 분리해 주세요.
+- 목표 바이트: 자율 1,350~1,425B / 진로 1,350~1,425B / 행발 810~855B (한글 3B, 공백 1B)
+- NEIS 기재요령 엄수 (명사형 종결, 금지어 배제, 없는 사실 창작 금지)
+
+3. 현재 3영역 문안
+[자율·자치활동 (${calcBytes(j)}B)]
+"""
+${j}
+"""
+
+[진로활동 (${calcBytes(c)}B)]
+"""
+${c}
+"""
+
+[행동특성 및 종합의견 (${calcBytes(h)}B)]
+"""
+${h}
+"""
+
+4. 출력 형식
+- [영역 간 중복 및 불필요 문구 정리 내역] (간략히)
+- [자율 최종안] / [진로 최종안] / [행발 최종안] (각각 완성본 + 예상 바이트)`;
+  }
+
+  function buildReanalysisPrompt(st) {
+    const j = getEffectiveText(st, 'jayul');
+    const c = getEffectiveText(st, 'jinro');
+    const h = getEffectiveText(st, 'haengbal');
+
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — 생기부 기재요령 & 입학사정관 기준 정밀 진단 요청]
+
+- 희망 진로/분야: ${st.career || '미정'}
+- 아래 3개 영역(자율·진로·행발) 전체를 ① 학교생활기록부 기재요령(금지어·바이트·객관성·중복)과 ② 학생부종합전형 3대 평가요소(학업역량·진로역량·공동체역량) 기준으로 냉정하게 분석해 주세요.
+
+[자율·자치활동 (${calcBytes(j)}B / 1,500B)]
+"""
+${j}
+"""
+
+[진로활동 (${calcBytes(c)}B / 1,500B)]
+"""
+${c}
+"""
+
+[행동특성 및 종합의견 (${calcBytes(h)}B / 900B)]
+"""
+${h}
+"""
+
+[요청 출력 형식]
+1. 학업역량 / 진로역량 / 공동체역량 각 1줄 진단
+2. ✅ 잘 작성된 점 (입학사정관 관점 강점 2~3개)
+3. 🔧 보완이 필요한 점 (진로 연계·탐구 깊이·사실관계 확인 포인트)
+4. ✂️ 제외·축약 권장 (영역 간 중복, 바이트 낭비 일반 서술)`;
   }
 
   function showToast(msg, type = 'info') {
@@ -566,7 +827,7 @@
     el.textContent = msg;
     const box = document.getElementById('toastBox');
     box.appendChild(el);
-    setTimeout(() => { el.remove(); }, 3200);
+    setTimeout(() => { el.remove(); }, 3400);
   }
 
   function safeSetStorage(key, val) {
@@ -580,11 +841,13 @@
   function saveLocalState() {
     if (state.mode === 'demo') return;
     const payload = {
-      version: '2.0',
+      version: '4.0',
       savedAt: new Date().toISOString(),
+      classMeta: state.classMeta,
       students: state.students
     };
     safeSetStorage(STORAGE_KEY_DATA, JSON.stringify(payload));
+    safeSetStorage(STORAGE_KEY_META, JSON.stringify(state.classMeta));
   }
 
   function pushLocalBackup(memo) {
@@ -596,7 +859,7 @@
         time: new Date().toLocaleString('ko-KR'),
         memo: memo || '로컬 백업',
         count: state.students.length,
-        payload: { version: '2.0', students: deepClone(state.students) }
+        payload: { version: '4.0', classMeta: deepClone(state.classMeta), students: deepClone(state.students) }
       });
       safeSetStorage(STORAGE_KEY_BAKS, JSON.stringify(list.slice(0, 15)));
     } catch (e) { /* ignore */ }
@@ -637,7 +900,7 @@
   /* ==================== DEMO DATA (FICTIONAL SAMPLE ONLY) ==================== */
   function createDemoPayload() {
     return {
-      version: '2.0',
+      version: '4.0',
       students: [
         normalizeStudent({
           num: 1, name: '김샘플 (체험용)', career: '소프트웨어 개발자', memo: '체험 모드 가상 데이터입니다', status: '초안',
@@ -646,7 +909,7 @@
               { id: 'D1', category: '포함(초안)', included: true, order: 1, title: '학급자치회 부회장 (희망 1순위)', text: '1학기 학급자치회 부회장으로서 학급 회의 안건을 정리하고 친구들의 의견을 먼저 경청하는 소통형 리더십을 보임.' },
               { id: 'D2', category: '포함(초안)', included: true, order: 2, title: '수학여행 연계 지역 탐구 프로젝트', text: '수학여행 연계 탐구 프로젝트에서 지역 안전 안내 시스템을 주제로 모둠원과 현장 조사를 수행하고 해결 방안을 발표함.' },
               { id: 'D3', category: '미포함(후보)', included: false, order: 3, title: '아침 자율학습(얼리버드)', text: '아침 자율학습에 꾸준히 참여하며 스스로 학습 계획을 세우고 실천하는 자기관리 역량을 기름.' },
-              { id: 'D4', category: '미포함(후보)', included: false, order: 4, title: '1인 1역: 디지털 도우미', text: '1·2학기 디지털 도우미로 수업 기기를 미리 점검하며 원활한 수업 환경 조성에 기여함.' }
+              { id: 'D4', category: '적립(원문)', isRaw: true, included: false, order: 4, title: '1인 1역 성찰 (학생 원문 예시)', text: '디지털 도우미를 하면서 수업 전에 미리 TV랑 선을 확인하니까 수업이 안 끊겨서 뿌듯했어요.' }
             ],
             jinro: [
               { id: 'D5', category: '포함(초안)', included: true, order: 1, title: '나의 꿈 진로 변천사', text: '중학교 시절 코딩에 흥미를 느낀 경험을 바탕으로 소프트웨어 개발자로 진로를 구체화한 과정을 진로 변천사 탐구에서 정리함.' },
@@ -667,6 +930,25 @@
             { id: 'DC5', category: '3_학습태도·성장가능성', subarea: '탐구·전공 연계', verified: true, basis: '진로·학과 탐색 기록', title: '[탐구·전공 연계] 진로·학과 탐색', text: '소프트웨어 분야에 대한 꾸준한 흥미를 바탕으로 교과 개념과 실생활 문제를 연결해 탐구하는 역량이 돋보임.' },
             { id: 'DC6', category: '3_학습태도·성장가능성', subarea: '종합 성장 기대', verified: false, basis: '활동 종합 마무리(확인 후 사용)', title: '[종합 성장 기대] 활동 종합 마무리', text: '소통 능력과 문제 해결력을 고루 갖추어 협업 중심의 기술 분야에서 신뢰받는 인재로 성장할 것이 기대됨.' }
           ],
+          analysis: {
+            summary: '소통형 리더십과 소프트웨어 진로 방향이 일관되나, 체험 샘플 특성상 실제 구현·심화 탐구 사례 보강이 필요함.',
+            competency: {
+              academic: '현장 조사 및 해결 방안 발표는 양호하나 알고리즘·교과 개념 적용 깊이를 더 보여줄 필요가 있음.',
+              career: '코딩 흥미→소프트웨어학과 탐색→실생활 안전 안내 설계로 진로 일관성이 깔끔함.',
+              community: '부회장 소통 리더십과 어려움을 겪는 친구 돕기 사례가 따뜻하게 드러남.'
+            },
+            strengths: [
+              '[자율·진로] 지역 안전 안내 시스템 구상이 소프트웨어 개발자 진로와 자연스럽게 연결됨.',
+              '[행발] 3대 핵심 영역(인성·책임감·성장가능성)이 균형 있게 구성됨.'
+            ],
+            improvements: [
+              '[진로] 단순 학과 조사 외에 직접 구현하거나 문제를 분석해 본 실행 경험을 1건 추가 권장.',
+              '[적립] 상단 [📥 활동 자료 적립]으로 엑셀·CSV 설문 결과를 올려 학생별로 자동 누적할 수 있음.'
+            ],
+            trims: [
+              '[행발] 후보 추가 시 기존 문장과 겹치는 배려·책임감 표현은 [↻ 같은 영역 교체]로 대체하는 편이 깔끔함.'
+            ]
+          },
           finalOverride: { jayul: '', jinro: '', haengbal: '' },
           baseline: {
             jayul: '1학기 학급자치회 부회장으로서 학급 회의 안건을 정리하고 친구들의 의견을 먼저 경청하는 소통형 리더십을 보임. 수학여행 연계 탐구 프로젝트에서 지역 안전 안내 시스템을 주제로 모둠원과 현장 조사를 수행하고 해결 방안을 발표함.',
@@ -697,6 +979,17 @@
             { id: 'DC11', category: '3_학습태도·성장가능성', subarea: '자기주도 학습', verified: true, basis: '학습성장일지·수업 기록', title: '[자기주도 학습] 학습성장일지', text: '과목별 학습 취약점을 스스로 점검하고 보완 계획을 세워 실천하는 자기주도적 학습 역량이 우수함.' },
             { id: 'DC12', category: '3_학습태도·성장가능성', subarea: '종합 성장 기대', verified: false, basis: '진로·활동 종합(확인 후 사용)', title: '[종합 성장 기대] 진로·활동 종합', text: '자연 현상에 대한 섬세한 관찰력과 꾸준한 기록 습관을 토대로 생명과학 분야에서 의미 있는 성과를 낼 것이 기대됨.' }
           ],
+          analysis: {
+            summary: '생태 수질 탐구와 친환경 소재 연구원 탐색이 잘 연결되나, 행발 ② 생활태도·책임감 영역이 비어 있어 보강이 필요함.',
+            competency: {
+              academic: '수질 조사와 정화 방안 도출을 바탕으로 구체적 실험 데이터를 추가하면 더욱 탄탄해짐.',
+              career: '환경과 과학을 연결하는 생명과학 연구원 가치관이 선명함.',
+              community: '모둠 역할 분담과 밝고 원만한 교우 관계가 드러남.'
+            },
+            strengths: ['[자율·진로] 생태 수질 탐구와 친환경 연구원 가치관이 일관된 환경·생명과학 축을 형성함.'],
+            improvements: ['[행발] ② 생활태도·책임감 영역 문장이 비어 있음. 아래 맞춤 후보에서 1건을 추가해 3영역 균형을 맞추세요.'],
+            trims: ['[전반] 체험 샘플이므로 v3/v4 초기데이터 JSON을 불러오면 25명 전체의 실제 분석 리포트가 표시됩니다.']
+          },
           finalOverride: { jayul: '', jinro: '', haengbal: '' },
           baseline: {
             jayul: '생태체험 활동에서 모둠원과 역할을 나누어 수질 조사를 수행하고 친환경 정화 방안을 제시함.',
@@ -708,7 +1001,7 @@
     };
   }
 
-  /* ==================== CSV PARSER & EXPORTER ==================== */
+  /* ==================== CSV / TSV / XLSX PARSER & EXPORTER ==================== */
   function parseCsvLine(text) {
     const rows = [];
     let row = [], cell = '', inQuotes = false;
@@ -729,6 +1022,16 @@
     }
     if (cell.length > 0 || row.length > 0) { row.push(cell); rows.push(row); }
     return rows.filter(r => r.some(c => String(c).trim() !== ''));
+  }
+
+  function parseTableText(raw) {
+    const clean = String(raw || '').replace(/^\uFEFF/, '').trim();
+    if (!clean) return [];
+    const firstLine = clean.split(/\r?\n/)[0] || '';
+    if (firstLine.includes('\t')) {
+      return clean.split(/\r?\n/).map(line => line.split('\t').map(c => c.trim())).filter(r => r.some(Boolean));
+    }
+    return parseCsvLine(clean);
   }
 
   function csvCell(val) {
@@ -759,7 +1062,7 @@
     });
     const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
     const dt = new Date().toISOString().slice(0, 10);
-    downloadFile(`2026_2-7_생기부_편집양식_${dt}.csv`, csv, 'text/csv;charset=utf-8;');
+    downloadFile(`생기부_편집양식_${dt}.csv`, csv, 'text/csv;charset=utf-8;');
     showToast('편집 양식 CSV를 내려받았습니다.', 'success');
   }
 
@@ -773,7 +1076,7 @@
     });
     const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
     const dt = new Date().toISOString().slice(0, 10);
-    downloadFile(`2026_2-7_생기부_NEIS최종본_${dt}.csv`, csv, 'text/csv;charset=utf-8;');
+    downloadFile(`생기부_NEIS최종본_${dt}.csv`, csv, 'text/csv;charset=utf-8;');
     showToast('NEIS 최종본 요약 CSV를 내려받았습니다.', 'success');
   }
 
@@ -796,6 +1099,7 @@
           sections: { jayul: [], jinro: [], haengbal: [] },
           haengbalCandidates: existing ? deepClone(existing.haengbalCandidates || []) : [],
           finalOverride: existing ? deepClone(existing.finalOverride || { jayul: '', jinro: '', haengbal: '' }) : { jayul: '', jinro: '', haengbal: '' },
+          analysis: existing ? deepClone(existing.analysis || null) : null,
           baseline: existing ? deepClone(existing.baseline) : { jayul: '', jinro: '', haengbal: '' }
         });
       }
@@ -807,7 +1111,7 @@
       const title = String(r[7] || '').trim();
       const text = String(r[8] || '').trim();
       if (!text && !title) continue;
-      map[num].sections[areaKey].push({ id: uid(), category: cat, included: inc, order: ord, title, text });
+      map[num].sections[areaKey].push({ id: uid(), category: cat, isRaw: cat.includes('원문'), included: inc, order: ord, title, text });
     }
     const list = Object.keys(map).map(Number).sort((a, b) => a - b).map(k => {
       const st = map[k];
@@ -822,19 +1126,41 @@
   }
 
   /* ==================== RENDERING ==================== */
+  function setWorkspace(ws) {
+    state.workspace = ws;
+    const btnH = document.getElementById('btnWsHomeroom');
+    const btnS = document.getElementById('btnWsSubject');
+    const wsH = document.getElementById('homeroomWorkspace');
+    const wsS = document.getElementById('subjectWorkspace');
+    if (ws === 'subject') {
+      btnS.className = 'px-2.5 py-1 rounded-md font-bold bg-indigo-600 text-white transition';
+      btnH.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white transition';
+      wsH.classList.add('hidden');
+      wsS.classList.remove('hidden');
+    } else {
+      btnH.className = 'px-2.5 py-1 rounded-md font-bold bg-blue-600 text-white transition';
+      btnS.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-300 hover:text-white transition';
+      wsS.classList.add('hidden');
+      wsH.classList.remove('hidden');
+    }
+  }
+
   function syncDraftModeForSelection() {
     const st = getCurrentStudent();
     state.draftViewMode = (st && hasFinalOverride(st, state.activeArea)) ? 'final' : 'blocks';
   }
 
-  function enterWorkspace(mode, students) {
+  function enterWorkspace(mode, students, classMeta) {
     state.mode = mode;
+    if (classMeta && classMeta.school) state.classMeta = { ...DEFAULT_CLASS_META, ...classMeta };
     state.students = (students || []).map(normalizeStudent);
     state.selectedNum = state.students.length ? state.students[0].num : null;
     syncDraftModeForSelection();
+    applyClassMetaUI();
 
     document.getElementById('authScreen').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
+    setWorkspace('homeroom');
 
     const badge = document.getElementById('modeBadge');
     const saveBtn = document.getElementById('btnSaveServer');
@@ -915,6 +1241,123 @@
     }).join('');
   }
 
+  function renderAnalysisPanel(st) {
+    const bodyEl = document.getElementById('analysisBody');
+    const toggleBtn = document.getElementById('btnToggleAnalysis');
+    if (state.analysisExpanded) {
+      bodyEl.classList.remove('hidden');
+      toggleBtn.textContent = '접기 ▲';
+    } else {
+      bodyEl.classList.add('hidden');
+      toggleBtn.textContent = '펼치기 ▼';
+    }
+
+    const areas = [
+      { key: 'jayul', label: '자율', lim: getLimit('jayul') },
+      { key: 'jinro', label: '진로', lim: getLimit('jinro') },
+      { key: 'haengbal', label: '행발', lim: getLimit('haengbal') }
+    ];
+    let totalWarnCount = 0;
+    const areaDiagHtml = areas.map(a => {
+      const txt = getEffectiveText(st, a.key);
+      const b = calcBytes(txt);
+      const pct = Math.round((b / a.lim.max) * 100);
+      const warns = scanNeisWarnings(txt);
+      totalWarnCount += warns.length;
+      const statusCls = b > a.lim.max
+        ? 'bg-rose-100 text-rose-800 border-rose-200'
+        : (b >= a.lim.minTarget && b <= a.lim.maxTarget ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-200');
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-semibold ${statusCls}">
+        ${a.label} ${b.toLocaleString()}B (${pct}%)${warns.length ? ` · ⚠${warns.length}` : ' · 양호'}
+      </span>`;
+    }).join('');
+
+    const cross = scanCrossAreaDuplicates(st);
+    const crossNotes = [];
+    if (cross.jayulHaengbal.length) crossNotes.push(`자율↔행발: ${cross.jayulHaengbal.join(', ')}`);
+    if (cross.jayulJinro.length) crossNotes.push(`자율↔진로: ${cross.jayulJinro.join(', ')}`);
+    if (cross.jinroHaengbal.length) crossNotes.push(`진로↔행발: ${cross.jinroHaengbal.join(', ')}`);
+
+    const incHb = (st.sections.haengbal || []).filter(b => b.included);
+    const missingCats = HAENGBAL_CATS.filter(c => !incHb.some(b => b.category === c.key)).map(c => c.label);
+
+    const chipsEl = document.getElementById('analysisLiveChips');
+    chipsEl.innerHTML = `
+      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${totalWarnCount ? 'bg-rose-500 text-white' : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'}">
+        ${totalWarnCount ? `지침 경고 ${totalWarnCount}건` : '금지어·종결 양호'}
+      </span>
+      ${crossNotes.length ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/30">영역 간 교차어 감지</span>` : ''}
+      ${missingCats.length ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-400/20 text-rose-200 border border-rose-400/30">행발 영역 누락</span>` : ''}
+    `;
+
+    document.getElementById('realtimeDiagBox').innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-extrabold text-slate-800">⚡ 실시간 지침·교차 중복 자동 진단</span>
+        <div class="flex flex-wrap items-center gap-1.5">${areaDiagHtml}</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
+        <div>
+          <strong class="text-slate-800">3영역 교차 키워드:</strong>
+          ${crossNotes.length ? `<span class="text-amber-800 font-medium">${escHtml(crossNotes.join(' / '))}</span>` : `<span class="text-emerald-700">뚜렷한 교차 중복 없음</span>`}
+        </div>
+        <div>
+          <strong class="text-slate-800">행발 3대 영역 균형:</strong>
+          ${missingCats.length ? `<span class="text-rose-700 font-semibold">${escHtml(missingCats.join(', '))} 미포함</span>` : `<span class="text-emerald-700 font-semibold">①·②·③ 영역 모두 포함</span>`}
+        </div>
+      </div>
+    `;
+
+    const qualEl = document.getElementById('qualAnalysisBox');
+    const an = st.analysis;
+    if (!an) {
+      qualEl.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-slate-500">
+        이 학생의 입학사정관 사전 분석 리포트가 없습니다. 활동이 충분히 적립된 뒤 우측 [🔍 수정본 재분석 프롬프트 복사]를 이용해 주세요.
+      </div>`;
+      return;
+    }
+
+    const comp = an.competency || {};
+    qualEl.innerHTML = `
+      <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-indigo-950 font-semibold leading-relaxed">
+        🎯 <span class="font-extrabold">입학사정관 종합 소견:</span> ${escHtml(an.summary || '')}
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="text-[11px] font-extrabold text-blue-700 mb-0.5">📘 학업역량</div>
+          <div class="text-[11px] text-slate-700 leading-snug">${escHtml(comp.academic || '-')}</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="text-[11px] font-extrabold text-violet-700 mb-0.5">🧭 진로역량</div>
+          <div class="text-[11px] text-slate-700 leading-snug">${escHtml(comp.career || '-')}</div>
+        </div>
+        <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+          <div class="text-[11px] font-extrabold text-teal-700 mb-0.5">🤝 공동체역량</div>
+          <div class="text-[11px] text-slate-700 leading-snug">${escHtml(comp.community || '-')}</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+        <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-1.5">
+          <div class="font-extrabold text-emerald-900">✅ 잘 작성된 점</div>
+          <ul class="space-y-1 text-[11px] text-emerald-950 leading-relaxed list-disc pl-4">
+            ${(an.strengths || []).map(x => `<li>${escHtml(x)}</li>`).join('') || '<li>항목 없음</li>'}
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1.5">
+          <div class="font-extrabold text-amber-900">🔧 보완이 필요한 점</div>
+          <ul class="space-y-1 text-[11px] text-amber-950 leading-relaxed list-disc pl-4">
+            ${(an.improvements || []).map(x => `<li>${escHtml(x)}</li>`).join('') || '<li>항목 없음</li>'}
+          </ul>
+        </div>
+        <div class="p-3 rounded-xl bg-rose-50/60 border border-rose-200 space-y-1.5">
+          <div class="font-extrabold text-rose-900">✂️ 제외 · 축약 권장</div>
+          <ul class="space-y-1 text-[11px] text-rose-950 leading-relaxed list-disc pl-4">
+            ${(an.trims || []).map(x => `<li>${escHtml(x)}</li>`).join('') || '<li>항목 없음</li>'}
+          </ul>
+        </div>
+      </div>
+    `;
+  }
+
   function updateDraftMeterAndWarnings(text, area) {
     const lim = getLimit(area);
     const bytes = calcBytes(text);
@@ -937,17 +1380,15 @@
       bar.className = 'h-full bg-amber-400 transition-all duration-200';
     }
 
-    // 1) NEIS forbidden words
     const warnings = scanNeisWarnings(text);
     const warnBox = document.getElementById('neisWarningBox');
     if (warnings.length) {
       warnBox.classList.remove('hidden');
-      warnBox.textContent = `⚠ NEIS 기재 유의어/금지어 감지: ${warnings.join(', ')}`;
+      warnBox.textContent = `⚠ NEIS 기재 유의어/지침 경고: ${warnings.join(', ')}`;
     } else {
       warnBox.classList.add('hidden');
     }
 
-    // 2) Duplicate keyword & similar sentence warnings
     const dup = scanDuplicateKeywords(text, area);
     const dupBox = document.getElementById('dupWarningBox');
     const dupParts = [];
@@ -955,7 +1396,7 @@
     if (dup.nearDupSentences) dupParts.push('유사 문장 중복 의심');
     if (dupParts.length) {
       dupBox.classList.remove('hidden');
-      dupBox.textContent = `⚠ 중복 의심 감지 — ${dupParts.join(' · ')} (문장을 다듬어 반복을 줄여 보세요)`;
+      dupBox.textContent = `⚠ 중복 의심 감지 — ${dupParts.join(' · ')} ([🤖 AI 윤문 프롬프트 복사]로 깔끔하게 압축할 수 있습니다)`;
     } else {
       dupBox.classList.add('hidden');
     }
@@ -965,7 +1406,7 @@
     const st = getCurrentStudent();
     if (!st) {
       document.getElementById('stTitle').textContent = '불러온 학생 데이터가 없습니다';
-      document.getElementById('compiledTextBox').textContent = '상단 [백업·복원] 또는 [양식 다운/업로드]에서 초기 데이터(.json / .csv)를 불러와 주세요.';
+      document.getElementById('compiledTextBox').textContent = '상단 [백업·복원]에서 초기 JSON을 올리거나 [설정] → [새 학기 학생 명부 등록]으로 학급을 시작해 주세요.';
       return;
     }
 
@@ -974,7 +1415,6 @@
     document.getElementById('stCareerInput').value = st.career || '';
     document.getElementById('stMemoInput').value = st.memo || '';
 
-    // Area tab bytes, final pills & active styling
     ['jayul', 'jinro', 'haengbal'].forEach(ak => {
       const b = calcBytes(getEffectiveText(st, ak));
       const cap = ak.charAt(0).toUpperCase() + ak.slice(1);
@@ -991,13 +1431,14 @@
         : 'area-tab py-2.5 px-3 rounded-xl border text-left transition bg-white text-slate-700 border-slate-200 hover:bg-slate-100';
     });
 
+    renderAnalysisPanel(st);
+
     const lim = getLimit(state.activeArea);
     const compiledText = compileSectionText(st, state.activeArea);
     const savedFinal = String(st.finalOverride[state.activeArea] || '');
     const isFinalSaved = !!savedFinal.trim();
     const isFinalView = state.draftViewMode === 'final';
 
-    // Mode tabs UI
     const btnMB = document.getElementById('btnModeBlocks');
     const btnMF = document.getElementById('btnModeFinal');
     btnMB.className = !isFinalView
@@ -1037,11 +1478,10 @@
       document.getElementById('blockModeActions').classList.remove('hidden');
       document.getElementById('finalOverrideBox').classList.add('hidden');
       document.getElementById('compiledTextBox').classList.remove('hidden');
-      document.getElementById('compiledTextBox').textContent = compiledText || '(포함된 문장이 없습니다. 아래 목록에서 문장을 넣어 주세요.)';
+      document.getElementById('compiledTextBox').textContent = compiledText || '(포함된 문장이 없습니다. 아래 목록에서 문장을 넣거나 [📥 활동 자료 적립]으로 자료를 올려 주세요.)';
       updateDraftMeterAndWarnings(compiledText, state.activeArea);
     }
 
-    // Show appropriate block panel
     if (state.activeArea === 'haengbal') {
       document.getElementById('activityBlocksPanel').classList.add('hidden');
       document.getElementById('haengbalPanel').classList.remove('hidden');
@@ -1061,12 +1501,17 @@
     document.getElementById('incCountBadge').textContent = `(${inc.length}건)`;
     document.getElementById('excCountBadge').textContent = `(${exc.length}건)`;
 
+    const rawTag = b => (b.isRaw || String(b.category || '').includes('원문'))
+      ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">📝 원문</span>`
+      : '';
+
     const incEl = document.getElementById('includedList');
     incEl.innerHTML = inc.length ? inc.map((b, i) => `
       <div class="p-3 rounded-xl border border-blue-200 bg-blue-50/40 space-y-1.5">
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-blue-600 text-white">${i + 1}</span>
+            ${rawTag(b)}
             <span class="text-xs font-extrabold text-slate-900">${escHtml(b.title)}</span>
             <span class="text-[11px] font-mono text-slate-500">${calcBytes(b.text)}B</span>
           </div>
@@ -1086,6 +1531,7 @@
       <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1.5">
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-1.5 flex-wrap">
+            ${rawTag(b)}
             <span class="text-xs font-bold text-slate-800">${escHtml(b.title)}</span>
             <span class="text-[11px] font-mono font-bold text-emerald-700">+${calcBytes(b.text)}B</span>
           </div>
@@ -1097,7 +1543,7 @@
         </div>
         <p class="text-xs text-slate-600 leading-relaxed">${escHtml(b.text)}</p>
       </div>
-    `).join('') : `<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">미포함 활동이 없습니다.</div>`;
+    `).join('') : `<div class="p-4 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">미포함·적립 활동이 없습니다.</div>`;
   }
 
   function renderHaengbalPanel(st) {
@@ -1106,11 +1552,14 @@
 
     curEl.innerHTML = blocks.length ? blocks.map(b => {
       const catMeta = HAENGBAL_CATS.find(c => c.key === b.category) || HAENGBAL_CATS[1];
+      const rawTag = (b.isRaw || String(b.category || '').includes('원문'))
+        ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">📝 원문</span>` : '';
       return `
         <div class="p-3 rounded-xl border ${b.included ? 'border-slate-300 bg-white' : 'border-dashed border-slate-200 bg-slate-50 opacity-70'} space-y-1.5">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${catMeta.badge}">${escHtml(catMeta.label)}</span>
+              ${rawTag}
               <span class="text-xs font-bold text-slate-800">${escHtml(b.title)}</span>
               <span class="text-[11px] font-mono text-slate-500">${calcBytes(b.text)}B</span>
             </div>
@@ -1128,45 +1577,64 @@
 
     document.getElementById('hbCandHeading').textContent = `${st.num}번 ${st.name} 전용 행발 3영역 × 하위영역 맞춤 후보 문장`;
 
-    // Per-Student Unique 3-Column Candidate Grid
     const candidates = st.haengbalCandidates || [];
+    const currentHbText = compileSectionText(st, 'haengbal');
+    const currentHbBytes = calcBytes(currentHbText);
     const includedTexts = new Set(blocks.filter(b => b.included).map(b => String(b.text || '').trim()));
     const gridEl = document.getElementById('haengbalPresetGrid');
 
     if (!candidates.length) {
       gridEl.innerHTML = `<div class="lg:col-span-3 p-5 text-center text-xs text-slate-500 border border-dashed border-slate-300 rounded-xl bg-slate-50">
-        이 학생의 맞춤 행발 후보가 아직 없습니다. 상단 [백업·복원]에서 v2 초기데이터 JSON을 불러오거나 우측 [+ 이 학생 맞춤 문장 추가]를 눌러 등록하세요.
+        이 학생의 맞춤 행발 후보가 아직 없습니다. 상단 [백업·복원]에서 초기데이터 JSON을 불러오거나 우측 [+ 이 학생 맞춤 문장 추가]를 눌러 등록하세요.
       </div>`;
       return;
     }
 
     gridEl.innerHTML = HAENGBAL_CATS.map(cat => {
       const items = candidates.filter(c => c.category === cat.key);
+      const hasExistingInCat = blocks.some(b => b.included && b.category === cat.key);
       return `
         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-extrabold px-2 py-1 rounded border inline-block ${cat.badge}">${escHtml(cat.label)}</span>
             <span class="text-[11px] text-slate-400 font-semibold">${items.length}건</span>
           </div>
-          <div class="space-y-2">
+          <div class="space-y-2.5">
             ${items.map(c => {
               const applied = includedTexts.has(String(c.text || '').trim());
+              const cBytes = calcBytes(c.text);
+              const projBytes = currentHbBytes + (currentHbBytes > 0 ? 1 : 0) + cBytes;
+              const willOverflow = !applied && projBytes > 900;
+              const overlap = !applied ? detectCandidateOverlap(c.text, currentHbText) : { similar: false, shared: [] };
               const verBadge = c.verified
                 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">✅ 근거 확인</span>`
                 : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🔍 담임 확인 후 사용</span>`;
               return `
-                <button type="button" data-cand-id="${escHtml(c.id)}"
-                  class="w-full text-left p-2.5 rounded-lg border transition group ${applied ? 'bg-indigo-50/70 border-indigo-300' : 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/40'}">
+                <div class="p-2.5 rounded-lg border transition space-y-1.5 ${applied ? 'bg-indigo-50/70 border-indigo-300' : (overlap.similar ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-slate-200')}">
                   <div class="flex items-center justify-between gap-1 flex-wrap">
                     <div class="flex items-center gap-1 flex-wrap">
                       <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">[${escHtml(c.subarea || '세부영역')}]</span>
                       ${verBadge}
                     </div>
-                    <span class="text-[10px] font-mono ${applied ? 'font-bold text-indigo-700' : 'text-slate-400'}">${applied ? '✓ 적용됨' : '+' + calcBytes(c.text) + 'B'}</span>
+                    <span class="text-[10px] font-mono ${applied ? 'font-bold text-indigo-700' : (willOverflow ? 'font-bold text-rose-600' : 'text-slate-400')}">${applied ? '✓ 적용됨' : '+' + cBytes + 'B'}</span>
                   </div>
-                  <p class="text-[11px] text-slate-700 mt-1.5 leading-snug">${escHtml(c.text)}</p>
-                  ${c.basis ? `<div class="text-[10px] text-slate-400 mt-1">근거: ${escHtml(c.basis)}</div>` : ''}
-                </button>`;
+                  ${overlap.similar ? `<div class="text-[10px] font-bold text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded">⚠ 기존 본문과 내용 유사 (${escHtml(overlap.shared.join(', '))})</div>` : ''}
+                  ${willOverflow ? `<div class="text-[10px] font-bold text-rose-700">⚠ 추가 시 ${projBytes}B (900B 초과 → 영역 교체 권장)</div>` : ''}
+                  <p class="text-[11px] text-slate-700 leading-snug">${escHtml(c.text)}</p>
+                  ${c.basis ? `<div class="text-[10px] text-slate-400">근거: ${escHtml(c.basis)}</div>` : ''}
+                  ${applied ? '' : `
+                    <div class="flex items-center gap-1.5 pt-1">
+                      <button type="button" data-cand-act="add" data-cand-id="${escHtml(c.id)}"
+                        class="flex-1 py-1 text-[11px] font-bold rounded border transition ${willOverflow ? 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100' : 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'}">
+                        + 뒤에 추가
+                      </button>
+                      ${hasExistingInCat ? `
+                        <button type="button" data-cand-act="replace" data-cand-id="${escHtml(c.id)}"
+                          class="flex-1 py-1 text-[11px] font-bold rounded border transition ${willOverflow || overlap.similar ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700' : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100'}">
+                          ↻ 같은 영역 교체
+                        </button>` : ''}
+                    </div>`}
+                </div>`;
             }).join('') || `<div class="p-3 text-center text-[11px] text-slate-400">이 영역 후보가 없습니다.</div>`}
           </div>
         </div>`;
@@ -1209,7 +1677,9 @@
   }
 
   /* ==================== MODALS ==================== */
-  function openModal(title, bodyHtml, footerHtml) {
+  function openModal(title, bodyHtml, footerHtml, wide = false) {
+    const dlg = document.getElementById('modalDialog');
+    dlg.className = `bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} max-h-[90vh] flex flex-col overflow-hidden`;
     document.getElementById('modalTitle').textContent = title;
     document.getElementById('modalBody').innerHTML = bodyHtml;
     document.getElementById('modalFooter').innerHTML = footerHtml;
@@ -1218,6 +1688,405 @@
 
   function closeModal() {
     document.getElementById('modalOverlay').classList.add('hidden');
+  }
+
+  /* ==================== v4: 3-STEP ACTIVITY UPLOAD & COLUMN MAPPING WIZARD ==================== */
+  function openActivityUploadWizard() {
+    if (!state.students.length) {
+      showToast('먼저 [설정]에서 학생 명부를 등록하거나 초기 JSON을 불러와 주세요.', 'warn');
+      return;
+    }
+
+    const wiz = {
+      step: 1,
+      fileName: '',
+      headers: [],
+      rows: [],
+      colSid: -1,
+      colClass: -1,
+      colNum: -1,
+      colName: -1,
+      contentCols: [],
+      targetArea: state.activeArea || 'jayul',
+      hbCategory: HAENGBAL_CATS[0].key,
+      activityTitle: '',
+      isRaw: true,
+      includeImmediately: false,
+      matchedRows: []
+    };
+
+    function guessColumns(headers) {
+      wiz.colSid = -1; wiz.colClass = -1; wiz.colNum = -1; wiz.colName = -1; wiz.contentCols = [];
+      headers.forEach((h, idx) => {
+        const s = String(h || '').trim().toLowerCase();
+        if (wiz.colSid < 0 && /(학번|student.?id)/.test(s)) wiz.colSid = idx;
+        else if (wiz.colClass < 0 && /(^반$|학급|반번호|class)/.test(s)) wiz.colClass = idx;
+        else if (wiz.colNum < 0 && /(^번호$|출석번호|번$)/.test(s)) wiz.colNum = idx;
+        else if (wiz.colName < 0 && /(이름|성명|학생명|name)/.test(s)) wiz.colName = idx;
+        else if (!/(타임스탬프|timestamp|이메일|email|제출시각|학년)/.test(s)) {
+          wiz.contentCols.push(idx);
+        }
+      });
+      if (!wiz.contentCols.length && headers.length > 0) {
+        wiz.contentCols = [headers.length - 1];
+      }
+    }
+
+    function matchStudentForRow(r) {
+      let parsedNum = null;
+      let parsedName = wiz.colName >= 0 ? String(r[wiz.colName] || '').trim() : '';
+
+      if (wiz.colNum >= 0) {
+        const m = String(r[wiz.colNum] || '').match(/\d+/);
+        if (m) parsedNum = parseInt(m[0], 10);
+      }
+      if (parsedNum === null && wiz.colSid >= 0) {
+        const digits = String(r[wiz.colSid] || '').replace(/\D/g, '');
+        if (digits.length >= 2) parsedNum = parseInt(digits.slice(-2), 10);
+      }
+
+      // 1) Exact num + name
+      if (parsedNum !== null && parsedName) {
+        const exact = state.students.find(s => s.num === parsedNum && s.name.replace(/\s+/g, '') === parsedName.replace(/\s+/g, ''));
+        if (exact) return { studentNum: exact.num, status: 'exact', label: `${parsedNum}번 ${parsedName}` };
+      }
+      // 2) Exact name
+      if (parsedName) {
+        const byName = state.students.filter(s => s.name.replace(/\s+/g, '').includes(parsedName.replace(/\s+/g, '')) || parsedName.replace(/\s+/g, '').includes(s.name.replace(/\s+/g, '')));
+        if (byName.length === 1) return { studentNum: byName[0].num, status: 'name', label: parsedName };
+      }
+      // 3) Num only
+      if (parsedNum !== null) {
+        const byNum = state.students.find(s => s.num === parsedNum);
+        if (byNum) return { studentNum: byNum.num, status: 'num', label: `${parsedNum}번 ${parsedName}` };
+      }
+      return { studentNum: null, status: 'none', label: `${parsedNum ?? '?'}번 ${parsedName || '(이름없음)'}` };
+    }
+
+    function renderWizStep1() {
+      const body = `
+        <div class="space-y-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 leading-relaxed">
+            <strong>상시 활동 자료 적립 (1/3단계):</strong> 구글 폼 응답 엑셀(<code>.xlsx</code>)·CSV 파일을 올리거나, 구글 시트/엑셀에서 표를 복사해 붙여넣으면 <strong>반·번호·이름·활동 내용</strong>을 자동 인식해 학생별 생기부 자리에 차곡차곡 적립합니다.
+            <br><span class="text-emerald-800">※ 기존 [백업·복원] JSON 및 [양식 다운/업로드] CSV 기능도 그대로 유지됩니다.</span>
+          </div>
+
+          <div class="p-4 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-center space-y-2">
+            <div class="font-bold text-slate-800">방법 A: 엑셀(.xlsx / .xls) 또는 CSV 파일 선택</div>
+            <input id="wizFileInput" type="file" accept=".xlsx,.xls,.csv" class="block mx-auto text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700">
+            <div id="wizFileInfo" class="text-[11px] text-slate-500">첫 줄에 열 제목(예: 번호, 이름, 활동 내용)이 있는 표를 권장합니다.</div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block font-bold text-slate-700">방법 B: 구글 시트 · 엑셀 표 그대로 복사해서 붙여넣기 (Ctrl+V)</label>
+            <textarea id="wizPasteInput" rows="5" placeholder="번호	이름	탐구 주제	느낀 점&#10;1	김샘플	지역 안전 분석	현장 조사를 통해 개선 방안을 도출함."
+              class="w-full p-2.5 border border-slate-300 rounded-lg font-mono text-[11px] focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="wizCancel" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+        <button type="button" id="wizNext1" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">열 자동 분석 및 다음 →</button>
+      `;
+      openModal('📥 활동 자료 적립 마법사 (1/3 · 파일 올리기)', body, footer, true);
+
+      document.getElementById('wizCancel').addEventListener('click', closeModal);
+      document.getElementById('wizFileInput').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        wiz.fileName = file.name.replace(/\.[^.]+$/, '');
+        document.getElementById('wizFileInfo').textContent = `선택됨: ${file.name} (${Math.round(file.size / 1024)}KB)`;
+        const ext = file.name.toLowerCase();
+        if (ext.endsWith('.csv')) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const parsed = parseCsvLine(reader.result);
+            if (parsed.length >= 2) {
+              wiz.headers = parsed[0];
+              wiz.rows = parsed.slice(1);
+              guessColumns(wiz.headers);
+              wiz.activityTitle = wiz.fileName;
+              renderWizStep2();
+            } else {
+              showToast('CSV에 최소 2줄(제목행 + 데이터)이 필요합니다.', 'warn');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+        } else {
+          if (typeof XLSX === 'undefined') {
+            showToast('엑셀 파서 로딩 실패 — CSV로 저장하거나 표를 복사해 붙여넣어 주세요.', 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const wb = XLSX.read(new Uint8Array(reader.result), { type: 'array' });
+              const sh = wb.Sheets[wb.SheetNames[0]];
+              const aoa = XLSX.utils.sheet_to_json(sh, { header: 1, defval: '' })
+                .filter(r => r.some(c => String(c || '').trim() !== ''));
+              if (aoa.length < 2) { showToast('시트에 데이터가 부족합니다.', 'warn'); return; }
+              wiz.headers = aoa[0].map(c => String(c || '').trim());
+              wiz.rows = aoa.slice(1).map(r => r.map(c => String(c ?? '').trim()));
+              guessColumns(wiz.headers);
+              wiz.activityTitle = wiz.fileName;
+              renderWizStep2();
+            } catch (err) {
+              showToast('엑셀 읽기 오류: ' + err.message, 'error');
+            }
+          };
+          reader.readAsArrayBuffer(file);
+        }
+      });
+
+      document.getElementById('wizNext1').addEventListener('click', () => {
+        const pasted = document.getElementById('wizPasteInput').value.trim();
+        if (!pasted) { showToast('파일을 선택하거나 표 데이터를 붙여넣어 주세요.', 'warn'); return; }
+        const parsed = parseTableText(pasted);
+        if (parsed.length < 2) { showToast('최소 2줄(제목행 + 데이터행)이 필요합니다.', 'warn'); return; }
+        wiz.headers = parsed[0];
+        wiz.rows = parsed.slice(1);
+        wiz.fileName = '붙여넣기 활동';
+        wiz.activityTitle = '신규 적립 활동';
+        guessColumns(wiz.headers);
+        renderWizStep2();
+      });
+    }
+
+    function renderWizStep2() {
+      const colOptions = (selectedIdx) =>
+        `<option value="-1" ${selectedIdx < 0 ? 'selected' : ''}>(선택 안 함)</option>` +
+        wiz.headers.map((h, i) => `<option value="${i}" ${selectedIdx === i ? 'selected' : ''}>${i + 1}열: ${escHtml(h || '이름없음')}</option>`).join('');
+
+      const body = `
+        <div class="space-y-4 text-xs">
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-950">
+            <strong>열 매핑 및 배치 영역 선택 (2/3단계):</strong> 총 <strong>${wiz.rows.length}행</strong>을 읽었습니다. 학생을 찾을 열과 적립할 활동 내용 열, 들어갈 생기부 영역을 지정하세요.
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">학번 열 (예: 20701)</label>
+              <select id="wizColSid" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white">${colOptions(wiz.colSid)}</select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">반 열 (선택)</label>
+              <select id="wizColClass" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white">${colOptions(wiz.colClass)}</select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">번호 열</label>
+              <select id="wizColNum" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white">${colOptions(wiz.colNum)}</select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">이름 열</label>
+              <select id="wizColName" class="w-full px-2 py-1.5 border border-slate-300 rounded-lg bg-white">${colOptions(wiz.colName)}</select>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-800">적립할 활동 내용 열 선택 (복수 선택 시 자동으로 합쳐서 적립)</div>
+            <div class="flex flex-wrap gap-2">
+              ${wiz.headers.map((h, i) => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-blue-400">
+                  <input type="checkbox" class="wiz-content-col rounded" value="${i}" ${wiz.contentCols.includes(i) ? 'checked' : ''}>
+                  <span class="font-medium text-slate-700">${i + 1}열: ${escHtml(h || '이름없음')}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">배치할 생기부 영역</label>
+              <select id="wizTargetArea" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white font-semibold">
+                <option value="jayul" ${wiz.targetArea === 'jayul' ? 'selected' : ''}>자율·자치활동</option>
+                <option value="jinro" ${wiz.targetArea === 'jinro' ? 'selected' : ''}>진로활동</option>
+                <option value="haengbal" ${wiz.targetArea === 'haengbal' ? 'selected' : ''}>행동특성 및 종합의견</option>
+              </select>
+            </div>
+            <div id="wizHbCatWrap" class="${wiz.targetArea === 'haengbal' ? '' : 'hidden'}">
+              <label class="block font-bold text-slate-700 mb-1">행발 3대 핵심 영역</label>
+              <select id="wizHbCat" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white">
+                ${HAENGBAL_CATS.map(c => `<option value="${c.key}" ${wiz.hbCategory === c.key ? 'selected' : ''}>${c.label}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">활동명 / 항목 제목</label>
+              <input id="wizActTitle" type="text" value="${escHtml(wiz.activityTitle)}" placeholder="예: 1학기 수학여행 연계 탐구"
+                class="w-full px-2.5 py-2 border border-slate-300 rounded-lg">
+            </div>
+            <div class="space-y-1.5 pt-1">
+              <label class="flex items-center gap-2 font-semibold text-slate-700">
+                <input id="wizIsRaw" type="checkbox" ${wiz.isRaw ? 'checked' : ''} class="rounded">
+                <span>📝 원문 적립 표시 (학생 소감·가공 전 메모)</span>
+              </label>
+              <label class="flex items-center gap-2 font-semibold text-slate-700">
+                <input id="wizIncNow" type="checkbox" ${wiz.includeImmediately ? 'checked' : ''} class="rounded">
+                <span>본문(포함 목록)에 바로 반영(ON) — 체크 해제 시 후보로 적립</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="wizBack2" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">◀ 이전</button>
+        <button type="button" id="wizNext2" class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">학생 매칭 미리보기 →</button>
+      `;
+      openModal('📥 활동 자료 적립 마법사 (2/3 · 열 매핑)', body, footer, true);
+
+      document.getElementById('wizTargetArea').addEventListener('change', e => {
+        document.getElementById('wizHbCatWrap').classList.toggle('hidden', e.target.value !== 'haengbal');
+      });
+      document.getElementById('wizBack2').addEventListener('click', renderWizStep1);
+      document.getElementById('wizNext2').addEventListener('click', () => {
+        wiz.colSid = parseInt(document.getElementById('wizColSid').value, 10);
+        wiz.colClass = parseInt(document.getElementById('wizColClass').value, 10);
+        wiz.colNum = parseInt(document.getElementById('wizColNum').value, 10);
+        wiz.colName = parseInt(document.getElementById('wizColName').value, 10);
+        wiz.contentCols = Array.from(document.querySelectorAll('.wiz-content-col:checked')).map(el => parseInt(el.value, 10));
+        wiz.targetArea = document.getElementById('wizTargetArea').value;
+        wiz.hbCategory = document.getElementById('wizHbCat').value;
+        wiz.activityTitle = document.getElementById('wizActTitle').value.trim() || '적립 활동';
+        wiz.isRaw = document.getElementById('wizIsRaw').checked;
+        wiz.includeImmediately = document.getElementById('wizIncNow').checked;
+
+        if (wiz.colSid < 0 && wiz.colNum < 0 && wiz.colName < 0) {
+          showToast('학생을 식별할 학번·번호·이름 열 중 최소 1개를 선택해 주세요.', 'warn'); return;
+        }
+        if (!wiz.contentCols.length) {
+          showToast('적립할 활동 내용 열을 최소 1개 선택해 주세요.', 'warn'); return;
+        }
+
+        wiz.matchedRows = wiz.rows.map((r, idx) => {
+          const m = matchStudentForRow(r);
+          const parts = wiz.contentCols.map(ci => {
+            const val = String(r[ci] || '').trim();
+            if (!val) return '';
+            return wiz.contentCols.length > 1 ? `[${wiz.headers[ci]}] ${val}` : val;
+          }).filter(Boolean);
+          const text = parts.join(' / ');
+          return {
+            rowIdx: idx,
+            rawLabel: m.label,
+            matchStatus: m.status,
+            studentNum: m.studentNum,
+            selected: !!(m.studentNum && text),
+            text
+          };
+        }).filter(x => x.text);
+
+        if (!wiz.matchedRows.length) {
+          showToast('선택한 내용 열에 비어 있지 않은 데이터가 없습니다.', 'warn'); return;
+        }
+        renderWizStep3();
+      });
+    }
+
+    function renderWizStep3() {
+      const matchedCount = wiz.matchedRows.filter(x => x.studentNum !== null).length;
+      const unmatchedCount = wiz.matchedRows.length - matchedCount;
+      const areaLabel = getLimit(wiz.targetArea).label;
+
+      const stOptions = (selNum) =>
+        `<option value="">(미매칭 · 수동 선택)</option>` +
+        state.students.map(s => `<option value="${s.num}" ${s.num === selNum ? 'selected' : ''}>${s.num}번 ${escHtml(s.name)}</option>`).join('');
+
+      const body = `
+        <div class="space-y-3 text-xs">
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <strong>적립 대상:</strong> ${escHtml(areaLabel)} · <strong>${escHtml(wiz.activityTitle)}</strong> (${wiz.isRaw ? '📝 원문 적립' : '✅ 생기부 문장'} / ${wiz.includeImmediately ? '본문 포함 ON' : '후보 적립 OFF'})
+            </div>
+            <div class="font-bold">총 ${wiz.matchedRows.length}건 · 정상 매칭 ${matchedCount}건${unmatchedCount ? ` · 미매칭 ${unmatchedCount}건` : ''}</div>
+          </div>
+
+          <div class="max-h-72 overflow-y-auto thin-scroll border border-slate-200 rounded-xl divide-y divide-slate-100">
+            ${wiz.matchedRows.map((row, idx) => `
+              <div class="p-2.5 flex items-start gap-2.5 ${row.studentNum ? 'bg-white' : 'bg-amber-50/50'}">
+                <input type="checkbox" class="wiz-row-chk mt-1 rounded" data-ridx="${idx}" ${row.selected ? 'checked' : ''}>
+                <div class="w-40 shrink-0 space-y-1">
+                  <div class="text-[10px] text-slate-500">파일: ${escHtml(row.rawLabel)}</div>
+                  <select class="wiz-row-st w-full px-1.5 py-1 text-[11px] border rounded ${row.studentNum ? 'border-emerald-300 bg-emerald-50/50 font-bold text-slate-800' : 'border-amber-400 bg-white text-amber-800'}" data-ridx="${idx}">
+                    ${stOptions(row.studentNum)}
+                  </select>
+                </div>
+                <div class="flex-1 text-[11px] text-slate-700 leading-snug break-words">${escHtml(row.text)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button type="button" id="wizBack3" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">◀ 열 매핑 수정</button>
+        <button type="button" id="wizApply" class="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">선택 항목 학생별 적립하기</button>
+      `;
+      openModal('📥 활동 자료 적립 마법사 (3/3 · 매칭 확인 및 적립)', body, footer, true);
+
+      document.querySelectorAll('.wiz-row-chk').forEach(chk => {
+        chk.addEventListener('change', e => {
+          wiz.matchedRows[parseInt(e.target.dataset.ridx, 10)].selected = e.target.checked;
+        });
+      });
+      document.querySelectorAll('.wiz-row-st').forEach(sel => {
+        sel.addEventListener('change', e => {
+          const i = parseInt(e.target.dataset.ridx, 10);
+          const v = e.target.value ? parseInt(e.target.value, 10) : null;
+          wiz.matchedRows[i].studentNum = v;
+          if (v) {
+            wiz.matchedRows[i].selected = true;
+            const chk = document.querySelector(`.wiz-row-chk[data-ridx="${i}"]`);
+            if (chk) chk.checked = true;
+          }
+        });
+      });
+
+      document.getElementById('wizBack3').addEventListener('click', renderWizStep2);
+      document.getElementById('wizApply').addEventListener('click', async () => {
+        const chosen = wiz.matchedRows.filter(r => r.selected && r.studentNum !== null);
+        if (!chosen.length) { showToast('적립할 매칭 항목을 1건 이상 선택해 주세요.', 'warn'); return; }
+
+        pushLocalBackup(`활동 적립(${wiz.activityTitle}) 전 자동 백업`);
+        let added = 0;
+        chosen.forEach(row => {
+          const st = state.students.find(s => s.num === row.studentNum);
+          if (!st) return;
+          const cat = wiz.targetArea === 'haengbal'
+            ? wiz.hbCategory
+            : (wiz.isRaw ? '적립(원문)' : (wiz.includeImmediately ? '포함(적립)' : '미포함(적립)'));
+          st.sections[wiz.targetArea].push({
+            id: uid(),
+            category: cat,
+            isRaw: wiz.isRaw,
+            included: wiz.includeImmediately,
+            order: st.sections[wiz.targetArea].length + 1,
+            title: wiz.activityTitle,
+            text: row.text
+          });
+          added++;
+        });
+
+        saveLocalState();
+        if (state.mode === 'server') {
+          try {
+            showToast(`적립된 ${added}건을 구글 시트에 반영 중...`, 'info');
+            const res = await callApi({
+              action: 'saveAll',
+              payload: { version: '4.0', classMeta: state.classMeta, students: state.students },
+              backupMemo: `활동 적립(${wiz.activityTitle}) 전 자동 백업`,
+              syncFinalSheet: true
+            });
+            if (res.backups) state.serverBackups = res.backups;
+          } catch (err) {
+            showToast('시트 저장 오류: ' + err.message, 'error');
+          }
+        }
+        state.activeArea = wiz.targetArea;
+        closeModal();
+        renderAll();
+        showToast(`${added}명의 [${areaLabel}]에 '${wiz.activityTitle}' 활동을 적립했습니다!`, 'success');
+      });
+    }
+
+    renderWizStep1();
   }
 
   function openBlockModal(existingBlock, defaultIncluded = true) {
@@ -1240,16 +2109,22 @@
         </div>
         <div>
           <div class="flex justify-between mb-1">
-            <label class="text-xs font-bold text-slate-700">생기부 반영 문장 (NEIS 명사형 종결)</label>
+            <label class="text-xs font-bold text-slate-700">생기부 반영 문장 또는 적립 메모</label>
             <span id="mBlockBytes" class="text-xs font-mono text-blue-700 font-bold">0B</span>
           </div>
-          <textarea id="mBlockText" rows="5" placeholder="생기부에 실제로 들어갈 완성 문장을 입력하세요."
+          <textarea id="mBlockText" rows="5" placeholder="생기부에 실제로 들어갈 완성 문장이나 활동 원문을 입력하세요."
             class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${escHtml(existingBlock ? existingBlock.text : '')}</textarea>
         </div>
-        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
-          <input id="mBlockInc" type="checkbox" ${(existingBlock ? existingBlock.included : defaultIncluded) ? 'checked' : ''} class="rounded">
-          <span>현재 블록 조합안에 바로 포함(ON)</span>
-        </label>
+        <div class="flex flex-wrap gap-4">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700">
+            <input id="mBlockInc" type="checkbox" ${(existingBlock ? existingBlock.included : defaultIncluded) ? 'checked' : ''} class="rounded">
+            <span>현재 블록 조합안에 바로 포함(ON)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-amber-800">
+            <input id="mBlockRaw" type="checkbox" ${(existingBlock && (existingBlock.isRaw || String(existingBlock.category || '').includes('원문'))) ? 'checked' : ''} class="rounded">
+            <span>📝 원문(가공 전) 표시</span>
+          </label>
+        </div>
       </div>
     `;
     const footer = `
@@ -1268,18 +2143,20 @@
     document.getElementById('mSaveBlockBtn').addEventListener('click', () => {
       const title = document.getElementById('mBlockTitle').value.trim() || '추가 활동';
       const text = ta.value.trim();
-      if (!text) { showToast('생기부 반영 문장을 입력해 주세요.', 'warn'); return; }
+      if (!text) { showToast('내용을 입력해 주세요.', 'warn'); return; }
       const included = document.getElementById('mBlockInc').checked;
-      const cat = isHb ? document.getElementById('mBlockCat').value : (included ? '포함(추가)' : '미포함(추가)');
+      const isRaw = document.getElementById('mBlockRaw').checked;
+      const cat = isHb ? document.getElementById('mBlockCat').value : (isRaw ? '적립(원문)' : (included ? '포함(추가)' : '미포함(추가)'));
       const st = getCurrentStudent();
       recordUndo(st);
       if (isEdit) {
         existingBlock.title = title;
         existingBlock.text = text;
         existingBlock.included = included;
+        existingBlock.isRaw = isRaw;
         existingBlock.category = cat;
       } else {
-        st.sections[state.activeArea].push({ id: uid(), category: cat, included, order: st.sections[state.activeArea].length + 1, title, text });
+        st.sections[state.activeArea].push({ id: uid(), category: cat, isRaw, included, order: st.sections[state.activeArea].length + 1, title, text });
       }
       saveLocalState();
       closeModal();
@@ -1372,7 +2249,7 @@
     const body = `
       <div class="space-y-4">
         <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 leading-relaxed">
-          <strong>양식 일괄 수정 흐름:</strong> ① 현재 데이터가 담긴 편집 양식(.csv) 다운로드 → ② 엑셀·구글 시트에서 행 추가·문장 수정·포함여부(O/X) 변경 → ③ 아래 [편집 양식 업로드]로 일괄 반영 (업로드 전 자동 백업 생성)
+          <strong>기존 양식 일괄 수정 흐름 (유지):</strong> ① 현재 데이터가 담긴 편집 양식(.csv) 다운로드 → ② 엑셀·구글 시트에서 수정 → ③ 아래 [편집 양식 업로드]로 일괄 반영 (업로드 전 자동 백업)
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button type="button" id="mBtnDlTemplate" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs">
@@ -1405,7 +2282,7 @@
     const body = `
       <div class="space-y-3 text-xs">
         <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900">
-          <strong>양식 검증 완료!</strong> 적용 전 현재 상태는 자동으로 백업됩니다. (기존 최종 완성본 및 맞춤 행발 후보는 유지됩니다.)
+          <strong>양식 검증 완료!</strong> 적용 전 현재 상태는 자동으로 백업됩니다. (기존 최종 완성본·행발 후보·입학사정관 분석은 유지됩니다.)
         </div>
         <div class="grid grid-cols-2 gap-2 text-center">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
@@ -1437,7 +2314,7 @@
           showToast('구글 시트에 일괄 반영 중...', 'info');
           const res = await callApi({
             action: 'saveAll',
-            payload: { version: '2.0', students: state.students },
+            payload: { version: '4.0', classMeta: state.classMeta, students: state.students },
             backupMemo: 'CSV 양식 업로드 전 자동 백업',
             syncFinalSheet: true
           });
@@ -1494,10 +2371,10 @@
     document.getElementById('mCloseBak').addEventListener('click', closeModal);
 
     document.getElementById('mBtnDlJson').addEventListener('click', () => {
-      const payload = { version: '2.0', exportedAt: new Date().toISOString(), students: state.students };
+      const payload = { version: '4.0', exportedAt: new Date().toISOString(), classMeta: state.classMeta, students: state.students };
       const dt = new Date().toISOString().slice(0, 10);
-      downloadFile(`2026_2-7_생기부_백업_v2_${dt}.json`, JSON.stringify(payload, null, 2), 'application/json');
-      showToast('v2 JSON 백업 파일을 내려받았습니다.', 'success');
+      downloadFile(`생기부_백업_v4_${dt}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      showToast('v4 JSON 백업 파일을 내려받았습니다.', 'success');
     });
 
     document.getElementById('mBtnUlJson').addEventListener('click', () => {
@@ -1510,7 +2387,7 @@
       pushLocalBackup(memo);
       if (isServer) {
         try {
-          const res = await callApi({ action: 'createBackup', payload: { version: '2.0', students: state.students }, memo });
+          const res = await callApi({ action: 'createBackup', payload: { version: '4.0', classMeta: state.classMeta, students: state.students }, memo });
           if (res.backups) state.serverBackups = res.backups;
         } catch (e) { showToast('서버 백업 실패: ' + e.message, 'error'); return; }
       }
@@ -1528,7 +2405,9 @@
             if (res.ok) {
               const loaded = await callApi({ action: 'loadAll' });
               state.students = (loaded.students || []).map(normalizeStudent);
+              if (loaded.classMeta) state.classMeta = { ...DEFAULT_CLASS_META, ...loaded.classMeta };
               state.serverBackups = loaded.backups || [];
+              applyClassMetaUI();
               syncDraftModeForSelection();
               closeModal();
               renderAll();
@@ -1539,6 +2418,8 @@
           const target = getLocalBackups().find(x => x.id === bid);
           if (target && target.payload) {
             state.students = deepClone(target.payload.students).map(normalizeStudent);
+            if (target.payload.classMeta) state.classMeta = { ...DEFAULT_CLASS_META, ...target.payload.classMeta };
+            applyClassMetaUI();
             saveLocalState();
             syncDraftModeForSelection();
             closeModal();
@@ -1552,12 +2433,34 @@
 
   function openSettingsModal() {
     const isServer = state.mode === 'server';
+    const m = state.classMeta || DEFAULT_CLASS_META;
     const body = `
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">현재 모드</label>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v2)' : '로컬/체험 모드 (v2)'}</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4)' : '로컬/체험 모드 (v4)'}</div>
         </div>
+
+        <!-- Class Metadata (Multi-Teacher / New Year) -->
+        <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2.5">
+          <div class="font-bold text-blue-900">🏫 학급 정보 설정 (새 학기 · 타 학급 공용)</div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="mMetaYear" type="text" value="${escHtml(m.year)}" placeholder="2027학년도" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
+            <input id="mMetaSchool" type="text" value="${escHtml(m.school)}" placeholder="태장고등학교" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
+            <input id="mMetaGC" type="text" value="${escHtml(m.gradeClass)}" placeholder="2학년 7반" class="px-2.5 py-1.5 bg-white border border-blue-200 rounded-lg">
+          </div>
+          <button type="button" id="mBtnSaveMeta" class="w-full py-2 font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-lg">학급 정보 저장</button>
+        </div>
+
+        <!-- New Semester Roster Setup -->
+        <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+          <div class="font-bold text-emerald-900">🌱 새 학기 학생 명부 일괄 등록 (빈 학급 시작)</div>
+          <p class="text-[11px] text-emerald-800">한 줄에 <code>번호, 이름, 희망분야</code> 형식으로 붙여넣으면 새 학급을 시작합니다. (기존 데이터는 자동 백업됩니다)</p>
+          <textarea id="mRosterText" rows="4" placeholder="1, 홍길동, 소프트웨어공학&#10;2, 김영희, 생명과학"
+            class="w-full p-2 bg-white border border-emerald-200 rounded-lg font-mono text-[11px]"></textarea>
+          <button type="button" id="mBtnCreateRoster" class="w-full py-2 font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg">새 학기 명부로 시작하기</button>
+        </div>
+
         ${isServer ? `
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div class="font-bold text-slate-800">비밀번호 변경</div>
@@ -1568,8 +2471,64 @@
         ` : `<p class="text-slate-500">비밀번호 변경은 Google Apps Script 서버 연동 모드에서 사용할 수 있습니다.</p>`}
       </div>
     `;
-    openModal('환경 설정', body, `<button type="button" id="mCloseSet" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">닫기</button>`);
+    openModal('환경 설정 · 새 학기 학급 세팅', body, `<button type="button" id="mCloseSet" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">닫기</button>`);
     document.getElementById('mCloseSet').addEventListener('click', closeModal);
+
+    document.getElementById('mBtnSaveMeta').addEventListener('click', async () => {
+      state.classMeta = {
+        year: document.getElementById('mMetaYear').value.trim() || DEFAULT_CLASS_META.year,
+        school: document.getElementById('mMetaSchool').value.trim() || DEFAULT_CLASS_META.school,
+        gradeClass: document.getElementById('mMetaGC').value.trim() || DEFAULT_CLASS_META.gradeClass
+      };
+      applyClassMetaUI();
+      saveLocalState();
+      if (isServer) {
+        try { await callApi({ action: 'saveClassMeta', classMeta: state.classMeta }); } catch (e) { /* ignore */ }
+      }
+      showToast('학급 정보를 저장했습니다.', 'success');
+    });
+
+    document.getElementById('mBtnCreateRoster').addEventListener('click', async () => {
+      const raw = document.getElementById('mRosterText').value.trim();
+      if (!raw) { showToast('학생 명단을 입력해 주세요.', 'warn'); return; }
+      const lines = parseTableText(raw);
+      const newStudents = [];
+      lines.forEach((r, idx) => {
+        const num = parseInt(r[0], 10) || (idx + 1);
+        const name = String(r[1] || r[0] || '').trim();
+        if (!name || /^\d+$/.test(name)) return;
+        const career = String(r[2] || '').trim();
+        newStudents.push(normalizeStudent({
+          num, name, career, memo: '', status: '초안',
+          sections: { jayul: [], jinro: [], haengbal: [] },
+          haengbalCandidates: [],
+          finalOverride: { jayul: '', jinro: '', haengbal: '' },
+          analysis: null,
+          baseline: { jayul: '', jinro: '', haengbal: '' }
+        }));
+      });
+      if (!newStudents.length) { showToast('인식된 학생이 없습니다. "번호, 이름, 희망분야" 형식을 확인해 주세요.', 'warn'); return; }
+      pushLocalBackup('새 학기 명부 등록 전 자동 백업');
+      state.students = newStudents;
+      state.selectedNum = newStudents[0].num;
+      syncDraftModeForSelection();
+      saveLocalState();
+      if (isServer) {
+        try {
+          const res = await callApi({
+            action: 'saveAll',
+            payload: { version: '4.0', classMeta: state.classMeta, students: state.students },
+            backupMemo: '새 학기 명부 등록 전 자동 백업',
+            syncFinalSheet: false
+          });
+          if (res.backups) state.serverBackups = res.backups;
+        } catch (e) { showToast('시트 저장 오류: ' + e.message, 'error'); }
+      }
+      closeModal();
+      renderAll();
+      showToast(`새 학기 학생 ${newStudents.length}명 명부를 등록했습니다. 이제 [📥 활동 자료 적립]으로 누적하세요!`, 'success');
+    });
+
     const chgBtn = document.getElementById('mBtnChgPw');
     if (chgBtn) {
       chgBtn.addEventListener('click', async () => {
@@ -1587,6 +2546,7 @@
   function printCurrentStudentSheet() {
     const st = getCurrentStudent();
     if (!st) return;
+    const m = state.classMeta || DEFAULT_CLASS_META;
     const renderPrintSide = (areaKey, areaTitle, badge, isBack) => {
       const text = getEffectiveText(st, areaKey);
       const b = calcBytes(text);
@@ -1598,11 +2558,11 @@
           <div>
             <div style="display:flex; justify-content:space-between; border-bottom:2px solid #1e3a5f; padding-bottom:6px; margin-bottom:12px;">
               <div>
-                <div style="font-size:11px; color:#555;">2026학년도 태장고등학교 2학년 7반 · 학교생활기록부 초안 확인지</div>
+                <div style="font-size:11px; color:#555;">${escHtml(m.year)} ${escHtml(m.school)} ${escHtml(m.gradeClass)} · 학교생활기록부 초안 확인지</div>
                 <div style="font-size:20px; font-weight:800; color:#1e3a5f;">${areaTitle} <span style="font-size:12px; border:1px solid #1e3a5f; padding:1px 6px; border-radius:3px;">${badge}</span></div>
               </div>
               <div style="text-align:right; font-size:12px;">
-                <div><strong>2학년 7반 ${st.num}번 ${escHtml(st.name)}</strong></div>
+                <div><strong>${escHtml(m.gradeClass)} ${st.num}번 ${escHtml(st.name)}</strong></div>
                 <div style="color:#555;">희망분야: ${escHtml(st.career)}</div>
                 <div style="color:#555;">분량: ${b.toLocaleString()}B / 1,500B (${pct}%)</div>
               </div>
@@ -1624,7 +2584,7 @@
           <div style="padding-top:12px;">
             <div style="font-size:12px; margin-bottom:8px;"><strong>기타 수정 요청:</strong> ____________________________________________________________</div>
             ${isBack
-              ? `<div style="display:flex; justify-content:space-between; border-top:1px dashed #64748b; padding-top:8px; font-size:12px;"><span>☐ 이상 없음 &nbsp;&nbsp; ☐ 수정 요청 있음</span><span>확인일: 2026. 12. ____. &nbsp;&nbsp; 학생 확인(서명): ______________</span></div>`
+              ? `<div style="display:flex; justify-content:space-between; border-top:1px dashed #64748b; padding-top:8px; font-size:12px;"><span>☐ 이상 없음 &nbsp;&nbsp; ☐ 수정 요청 있음</span><span>확인일: ____. ____. ____. &nbsp;&nbsp; 학생 확인(서명): ______________</span></div>`
               : `<div style="text-align:right; font-size:11px; color:#555;">※ 뒷면(진로활동)까지 확인 후 뒷면 하단에 서명하여 제출해 주세요.</div>`}
           </div>
         </div>`;
@@ -1695,15 +2655,21 @@
     const res = await callApi({ action: 'loadAll' });
     if (!res.ok) throw new Error(res.message || '데이터 로드 실패');
     state.serverBackups = res.backups || [];
-    enterWorkspace('server', res.students || []);
+    enterWorkspace('server', res.students || [], res.classMeta);
     if (!res.students || !res.students.length) {
-      showToast('시트가 비어 있습니다. [백업·복원]에서 초기 JSON 파일을 올려 주세요!', 'warn');
+      showToast('시트가 비어 있습니다. [백업·복원]에서 초기 JSON을 올리거나 [설정]에서 명부를 등록하세요!', 'warn');
     } else {
       showToast(`${res.students.length}명 데이터를 불러왔습니다.`, 'success');
     }
   }
 
   function wireEvents() {
+    try {
+      const savedMeta = JSON.parse(safeGetStorage(STORAGE_KEY_META) || 'null');
+      if (savedMeta && savedMeta.school) state.classMeta = { ...DEFAULT_CLASS_META, ...savedMeta };
+    } catch (e) { /* ignore */ }
+    applyClassMetaUI();
+
     const savedUrl = safeGetStorage(STORAGE_KEY_URL) || DEFAULT_API_URL;
     if (savedUrl) { document.getElementById('apiUrlInput').value = savedUrl; checkServerConnection(); }
     checkResumeAvailable();
@@ -1740,13 +2706,13 @@
     document.getElementById('btnStartDemo').addEventListener('click', () => {
       const demo = createDemoPayload();
       enterWorkspace('demo', demo.students);
-      showToast('가상 샘플 2명으로 v2 체험 모드를 시작했습니다.', 'info');
+      showToast('가상 샘플 2명으로 v4 체험 모드를 시작했습니다.', 'info');
     });
 
     document.getElementById('btnResumeLocal').addEventListener('click', () => {
       try {
         const saved = JSON.parse(safeGetStorage(STORAGE_KEY_DATA));
-        enterWorkspace('local', saved.students || []);
+        enterWorkspace('local', saved.students || [], saved.classMeta);
         showToast('자동 저장된 작업을 불러왔습니다.', 'success');
       } catch (e) { showToast('저장된 데이터를 읽을 수 없습니다.', 'error'); }
     });
@@ -1764,7 +2730,7 @@
         try {
           if (file.name.toLowerCase().endsWith('.json')) {
             const parsed = JSON.parse(reader.result);
-            enterWorkspace('local', parsed.students || []);
+            enterWorkspace('local', parsed.students || [], parsed.classMeta);
             saveLocalState();
             showToast(`${(parsed.students || []).length}명 JSON 데이터를 불러왔습니다.`, 'success');
           } else {
@@ -1778,7 +2744,7 @@
       reader.readAsText(file, 'utf-8');
     });
 
-    // In-app JSON import
+    // In-app JSON import (Existing method preserved)
     document.getElementById('hiddenJsonInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1789,6 +2755,7 @@
           if (!Array.isArray(parsed.students)) throw new Error('올바른 생기부 백업 JSON이 아닙니다.');
           pushLocalBackup('JSON 불러오기 전 자동 백업');
           state.students = parsed.students.map(normalizeStudent);
+          if (parsed.classMeta) { state.classMeta = { ...DEFAULT_CLASS_META, ...parsed.classMeta }; applyClassMetaUI(); }
           state.selectedNum = state.students.length ? state.students[0].num : null;
           syncDraftModeForSelection();
           saveLocalState();
@@ -1796,8 +2763,8 @@
             showToast('구글 시트에 전체 데이터를 적재하는 중...', 'info');
             const res = await callApi({
               action: 'saveAll',
-              payload: { version: '2.0', students: state.students },
-              backupMemo: 'v2 JSON 불러오기 전 자동 백업',
+              payload: { version: '4.0', classMeta: state.classMeta, students: state.students },
+              backupMemo: 'JSON 불러오기 전 자동 백업',
               syncFinalSheet: true
             });
             if (res.backups) state.serverBackups = res.backups;
@@ -1810,7 +2777,7 @@
       reader.readAsText(file, 'utf-8');
     });
 
-    // In-app CSV upload
+    // In-app CSV upload (Existing method preserved)
     document.getElementById('hiddenCsvInput').addEventListener('change', e => {
       const file = e.target.files[0];
       if (!file) return;
@@ -1823,6 +2790,12 @@
       };
       reader.readAsText(file, 'utf-8');
     });
+
+    // v4 Workspace switcher & Activity Upload Wizard
+    document.getElementById('btnWsHomeroom').addEventListener('click', () => setWorkspace('homeroom'));
+    document.getElementById('btnWsSubject').addEventListener('click', () => setWorkspace('subject'));
+    document.getElementById('btnBackToHomeroom').addEventListener('click', () => setWorkspace('homeroom'));
+    document.getElementById('btnActivityUpload').addEventListener('click', openActivityUploadWizard);
 
     // Sidebar toggle & search & filter
     document.getElementById('btnToggleSidebar').addEventListener('click', () => {
@@ -1844,7 +2817,6 @@
       });
     });
 
-    // Delegated Student Select
     document.getElementById('studentList').addEventListener('click', e => {
       const btn = e.target.closest('[data-select-num]');
       if (!btn) return;
@@ -1854,7 +2826,6 @@
       renderAll();
     });
 
-    // Prev / Next Student
     document.getElementById('btnPrevStudent').addEventListener('click', () => {
       const idx = state.students.findIndex(s => s.num === state.selectedNum);
       if (idx > 0) { state.selectedNum = state.students[idx - 1].num; syncDraftModeForSelection(); renderAll(); }
@@ -1864,7 +2835,6 @@
       if (idx >= 0 && idx < state.students.length - 1) { state.selectedNum = state.students[idx + 1].num; syncDraftModeForSelection(); renderAll(); }
     });
 
-    // Student meta edits
     document.getElementById('stStatusSelect').addEventListener('change', e => {
       const st = getCurrentStudent(); if (!st) return;
       st.status = e.target.value; saveLocalState(); renderStudentSidebar();
@@ -1878,7 +2848,6 @@
       st.memo = e.target.value.trim(); saveLocalState();
     });
 
-    // Area Tabs
     document.querySelectorAll('.area-tab').forEach(btn => {
       btn.addEventListener('click', () => {
         state.activeArea = btn.dataset.area;
@@ -1887,7 +2856,29 @@
       });
     });
 
-    // 2-Mode Draft Switcher
+    document.getElementById('btnToggleAnalysis').addEventListener('click', () => {
+      state.analysisExpanded = !state.analysisExpanded;
+      const st = getCurrentStudent();
+      if (st) renderAnalysisPanel(st);
+    });
+    document.getElementById('btnCopyReanalysisPrompt').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      copyToClipboard(buildReanalysisPrompt(st), `${st.name} 수정본 입학사정관 재분석 프롬프트를 복사했습니다.`);
+    });
+
+    document.getElementById('btnCopyRawToNeisPrompt').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      copyToClipboard(buildRawToNeisPrompt(st, state.activeArea), `${st.name} 적립 원문 → NEIS 문장 변환 프롬프트를 복사했습니다.`);
+    });
+    document.getElementById('btnCopyAiPolishPrompt').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      copyToClipboard(buildAreaPolishPrompt(st, state.activeArea), `${st.name}(${st.career}) 맞춤 AI 윤문 프롬프트를 복사했습니다.`);
+    });
+    document.getElementById('btnCopyAllAreasPrompt').addEventListener('click', () => {
+      const st = getCurrentStudent(); if (!st) return;
+      copyToClipboard(buildAllAreasPrompt(st), `${st.name} 자율·진로·행발 3영역 통합 점검 프롬프트를 복사했습니다.`);
+    });
+
     document.getElementById('btnModeBlocks').addEventListener('click', () => {
       state.draftViewMode = 'blocks';
       renderMainEditor();
@@ -1897,7 +2888,6 @@
       renderMainEditor();
     });
 
-    // Block Mode -> Final Mode Transfer
     document.getElementById('btnSendToFinal').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
       const compiled = compileSectionText(st, state.activeArea);
@@ -1910,13 +2900,11 @@
       ta.focus();
     });
 
-    // Live meter while typing in Final Override textarea
     document.getElementById('finalOverrideTextarea').addEventListener('input', e => {
       updateDraftMeterAndWarnings(e.target.value, state.activeArea);
       document.getElementById('finalDiffBadge').textContent = '미저장 변경사항 있음';
     });
 
-    // Pull current blocks into Final Override textarea
     document.getElementById('btnPullFromBlocks').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
       const compiled = compileSectionText(st, state.activeArea);
@@ -1927,7 +2915,6 @@
       showToast('현재 블록 조합안을 입력창에 불러왔습니다.', 'info');
     });
 
-    // Save Final Override
     document.getElementById('btnSaveFinalOverride').addEventListener('click', async () => {
       const st = getCurrentStudent(); if (!st) return;
       const val = document.getElementById('finalOverrideTextarea').value.trim();
@@ -1947,7 +2934,6 @@
       }
     });
 
-    // Clear Final Override
     document.getElementById('btnClearFinalOverride').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
       recordUndo(st);
@@ -1958,17 +2944,15 @@
       showToast('최종 완성본을 비우고 블록 조합안 모드로 복귀했습니다.', 'info');
     });
 
-    // Copy buttons
     document.getElementById('btnCopyDraft').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
-      copyToClipboard(compileSectionText(st, state.activeArea), '블록 조합안을 복사했습니다. 외부에서 다듬은 뒤 최종 완성본에 붙여넣으세요.');
+      copyToClipboard(compileSectionText(st, state.activeArea), '블록 조합안을 복사했습니다.');
     });
     document.getElementById('btnCopyFinal').addEventListener('click', () => {
       const text = document.getElementById('finalOverrideTextarea').value.trim();
       copyToClipboard(text, '담임 최종 완성본을 NEIS 붙여넣기용으로 복사했습니다.');
     });
 
-    // Undo / Reset Baseline
     document.getElementById('btnUndoStudent').addEventListener('click', () => {
       const st = getCurrentStudent(); if (!st) return;
       const prev = state.undoStack[st.num];
@@ -2002,7 +2986,6 @@
       showToast('12.08. 초안 상태로 복원했습니다.', 'success');
     });
 
-    // Delegated block actions
     ['includedList', 'excludedList', 'haengbalCurrentList'].forEach(id => {
       document.getElementById(id).addEventListener('click', e => {
         const btn = e.target.closest('[data-act]');
@@ -2011,40 +2994,47 @@
       });
     });
 
-    // Clickable Per-Student 행발 Candidates
     document.getElementById('haengbalPresetGrid').addEventListener('click', e => {
-      const btn = e.target.closest('[data-cand-id]');
+      const btn = e.target.closest('[data-cand-act]');
       if (!btn) return;
       const st = getCurrentStudent(); if (!st) return;
+      const act = btn.dataset.candAct;
       const cid = btn.dataset.candId;
       const cand = (st.haengbalCandidates || []).find(c => c.id === cid);
       if (!cand) return;
+
       const already = (st.sections.haengbal || []).some(b => b.included && String(b.text || '').trim() === String(cand.text || '').trim());
-      if (already) {
-        showToast('이미 행발 본문에 포함되어 있는 문장입니다.', 'warn');
-        return;
-      }
+      if (already) { showToast('이미 행발 본문에 포함되어 있는 문장입니다.', 'warn'); return; }
+
       recordUndo(st);
-      st.sections.haengbal.push({
-        id: uid(),
-        category: cand.category,
-        included: true,
-        order: st.sections.haengbal.length + 1,
-        title: cand.title || `[${cand.subarea}]`,
-        text: cand.text
-      });
-      saveLocalState();
-      renderAll();
-      showToast(`[${cand.subarea}] 맞춤 문장을 행발에 추가했습니다.`, 'success');
+      if (act === 'replace') {
+        let replacedCount = 0;
+        (st.sections.haengbal || []).forEach(b => {
+          if (b.included && b.category === cand.category) { b.included = false; replacedCount++; }
+        });
+        st.sections.haengbal.push({
+          id: uid(), category: cand.category, included: true, order: st.sections.haengbal.length + 1,
+          title: cand.title || `[${cand.subarea}]`, text: cand.text
+        });
+        saveLocalState();
+        renderAll();
+        showToast(`기존 같은 영역 문장 ${replacedCount}건을 제외하고 [${cand.subarea}] 문장으로 교체했습니다.`, 'success');
+      } else {
+        st.sections.haengbal.push({
+          id: uid(), category: cand.category, included: true, order: st.sections.haengbal.length + 1,
+          title: cand.title || `[${cand.subarea}]`, text: cand.text
+        });
+        saveLocalState();
+        renderAll();
+        showToast(`[${cand.subarea}] 맞춤 문장을 행발에 추가했습니다.`, 'success');
+      }
     });
 
-    // Add buttons
     document.getElementById('btnAddIncluded').addEventListener('click', () => openBlockModal(null, true));
     document.getElementById('btnAddExcluded').addEventListener('click', () => openBlockModal(null, false));
     document.getElementById('btnAddHaengbalBlock').addEventListener('click', () => openBlockModal(null, true));
     document.getElementById('btnAddPreset').addEventListener('click', openAddCandidateModal);
 
-    // Top bar actions
     document.getElementById('btnSaveServer').addEventListener('click', async () => {
       const st = getCurrentStudent(); if (!st) return;
       if (state.mode === 'server') {
