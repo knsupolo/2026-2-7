@@ -29,6 +29,12 @@
       }
       .print-page-break { page-break-before: always; break-before: page; }
     }
+    @media (max-width: 768px) {
+      input, textarea, select { font-size: 16px !important; }
+    }
+    @media print {
+      #appDrawerWrap, #btnResetZoom, #guideDrawer, #helpPopover, #toastContainer { display: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -138,39 +144,90 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-1.5">
-        <button id="btnActivityUpload" type="button"
-          class="px-2.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 rounded-lg transition shadow-xs"
-          title="활동 설문·엑셀·CSV 파일을 올려 열을 매핑하고 학생별 영역에 적립합니다">
-          📥 활동 자료 적립
+        <!-- Dropdown 1: 자료 올리기 (활동 자료 적립 + 기존 CSV 양식 통합) -->
+        <div class="relative nav-dd-wrap">
+          <button type="button" data-dd-toggle="ddUploadMenu"
+            class="px-2.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-500 rounded-lg transition shadow-xs flex items-center gap-1">
+            <span>📥 자료 올리기</span><span class="text-[10px] opacity-80">▾</span>
+          </button>
+          <div id="ddUploadMenu" class="nav-dd-menu hidden absolute right-0 mt-1.5 w-60 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 text-xs">
+            <button id="btnActivityUpload" type="button" class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 font-bold text-emerald-900 flex flex-col">
+              <span>📥 수시 활동 자료 적립</span>
+              <span class="text-[10px] font-normal text-slate-500">엑셀·CSV·표 붙여넣기 → 열 매핑 누적</span>
+            </button>
+            <button id="btnCsvMenu" type="button" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 font-semibold text-slate-700 flex flex-col border-t border-slate-100">
+              <span>📄 편집양식 CSV 다운 / 일괄 업로드</span>
+              <span class="text-[10px] font-normal text-slate-500">기존 25명 일괄 편집 양식 유지</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dropdown 2: 저장 (현재 학생 / 전체 일괄 / 백업·복원 통합) -->
+        <div class="relative nav-dd-wrap">
+          <button type="button" data-dd-toggle="ddSaveMenu"
+            class="px-2.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 rounded-lg transition shadow-xs flex items-center gap-1">
+            <span>💾 저장</span>
+            <span id="unsavedNavDot" class="hidden w-2 h-2 rounded-full bg-amber-300"></span>
+            <span class="text-[10px] opacity-80">▾</span>
+          </button>
+          <div id="ddSaveMenu" class="nav-dd-menu hidden absolute right-0 mt-1.5 w-60 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 text-xs">
+            <button id="btnSaveServer" type="button" class="w-full px-3.5 py-2 text-left hover:bg-blue-50 font-bold text-blue-900 flex flex-col">
+              <span>💾 현재 학생 저장 (시트 동기화)</span>
+              <span class="text-[10px] font-normal text-slate-500">지금 보고 있는 학생 1명 반영</span>
+            </button>
+            <button id="btnSaveAllServer" type="button" class="w-full px-3.5 py-2 text-left hover:bg-indigo-50 font-semibold text-indigo-900 flex flex-col border-t border-slate-100">
+              <span>📦 전체 학생 일괄 저장 · 자동 백업</span>
+              <span class="text-[10px] font-normal text-slate-500">반 전체 변경사항 시트 저장 + 백업</span>
+            </button>
+            <button id="btnBackupMenu" type="button" class="w-full px-3.5 py-2 text-left hover:bg-slate-50 font-semibold text-slate-700 flex flex-col border-t border-slate-100">
+              <span>🗂️ 백업 이력 · 복원 / JSON 입출력</span>
+              <span class="text-[10px] font-normal text-slate-500">이전 시점 복원 및 JSON 백업</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Dropdown 3: 인쇄 (5가지 출력 모드) -->
+        <div class="relative nav-dd-wrap">
+          <button type="button" data-dd-toggle="ddPrintMenu"
+            class="px-2.5 py-1.5 text-xs font-bold bg-teal-700 hover:bg-teal-600 rounded-lg transition shadow-xs flex items-center gap-1">
+            <span>🖨️ 인쇄</span><span class="text-[10px] opacity-80">▾</span>
+          </button>
+          <div id="ddPrintMenu" class="nav-dd-menu hidden absolute right-0 mt-1.5 w-72 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50 text-xs">
+            <div class="px-3.5 py-1 text-[10px] font-extrabold text-teal-700 uppercase tracking-wide">학생 배부용 확인지 (앞면 자율 / 뒷면 진로)</div>
+            <button id="btnPrintSheet" type="button" class="w-full px-3.5 py-2 text-left hover:bg-teal-50 font-bold text-slate-900">
+              👤 현재 학생 1명 확인지 (활동목록 포함)
+            </button>
+            <button id="btnPrintAllDuplex" type="button" class="w-full px-3.5 py-2 text-left hover:bg-teal-50 font-semibold text-slate-800">
+              📚 전체 학생 일괄 양면인쇄 (25명 연속)
+            </button>
+            <button id="btnPrintSelectedModal" type="button" class="w-full px-3.5 py-2 text-left hover:bg-teal-50 font-semibold text-slate-800">
+              ☑️ 선택 학생 골라서 인쇄 (확정 등 체크)
+            </button>
+            <div class="px-3.5 pt-2 pb-1 mt-1 border-t border-slate-100 text-[10px] font-extrabold text-indigo-700 uppercase tracking-wide">담임 최종본 검토용 (활동목록 없음 · 3영역)</div>
+            <button id="btnPrintOne3Areas" type="button" class="w-full px-3.5 py-2 text-left hover:bg-indigo-50 font-bold text-indigo-900">
+              📋 현재 학생 1명 · 3영역 검토용
+            </button>
+            <button id="btnPrintAll3Areas" type="button" class="w-full px-3.5 py-2 text-left hover:bg-indigo-50 font-semibold text-indigo-800">
+              📑 전체 학생 · 3영역 검토용 (보관용)
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Compact Icon Buttons: ? (Guide), ⚙️ (Settings), 🔑 (Lock) -->
+        <button id="btnOpenGuide" type="button" aria-label="사용 가이드"
+          class="w-8 h-8 rounded-full bg-indigo-700 hover:bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center transition shadow-xs"
+          title="사용 가이드 열기">
+          ?
         </button>
-        <button id="btnSaveServer" type="button"
-          class="px-2.5 py-1.5 text-xs font-bold bg-blue-600 hover:bg-blue-500 rounded-lg transition">
-          시트 저장
+        <button id="btnSettings" type="button" aria-label="설정"
+          class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm flex items-center justify-center transition"
+          title="환경 설정 · 새 학기 세팅 · AI API">
+          ⚙️
         </button>
-        <button id="btnCsvMenu" type="button"
-          class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
-          양식 다운/업로드
-        </button>
-        <button id="btnBackupMenu" type="button"
-          class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
-          백업·복원
-        </button>
-        <button id="btnPrintSheet" type="button"
-          class="px-2.5 py-1.5 text-xs font-semibold bg-teal-700 hover:bg-teal-600 rounded-lg transition">
-          확인지 인쇄
-        </button>
-        <button id="btnOpenGuide" type="button"
-          class="px-2.5 py-1.5 text-xs font-bold bg-indigo-700 hover:bg-indigo-600 rounded-lg transition"
-          title="입력 화면을 가리지 않고 오른쪽에서 사용 가이드를 엽니다">
-          📖 사용 가이드
-        </button>
-        <button id="btnSettings" type="button"
-          class="px-2.5 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 rounded-lg transition">
-          설정
-        </button>
-        <button id="btnLogout" type="button"
-          class="px-2.5 py-1.5 text-xs font-semibold bg-rose-700 hover:bg-rose-600 rounded-lg transition">
-          잠금
+        <button id="btnLogout" type="button" aria-label="잠금"
+          class="w-8 h-8 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-sm flex items-center justify-center transition"
+          title="잠금 (로그아웃)">
+          🔑
         </button>
       </div>
     </header>
@@ -227,28 +284,43 @@
 
       <!-- Main Editor Canvas -->
       <main class="flex-1 overflow-y-auto thin-scroll p-4 sm:p-5 space-y-4 bg-slate-50">
-        <!-- Student Banner -->
-        <div class="bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h2 id="stTitle" class="text-lg font-extrabold text-slate-900">학생을 선택하세요</h2>
-              <select id="stStatusSelect" class="text-xs font-bold px-2.5 py-1 rounded-full border border-slate-300 bg-slate-50">
-                <option value="초안">초안</option>
-                <option value="검토중">검토중</option>
-                <option value="확정">확정</option>
-              </select>
+        <!-- Student Banner (v4.3: Collapsible Multi-line 담임메모) -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <h2 id="stTitle" class="text-lg font-extrabold text-slate-900">학생을 선택하세요</h2>
+                <select id="stStatusSelect" class="text-xs font-bold px-2.5 py-1 rounded-full border border-slate-300 bg-slate-50">
+                  <option value="초안">초안</option>
+                  <option value="검토중">검토중</option>
+                  <option value="확정">확정</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-600">
+                <span>희망분야:</span>
+                <input id="stCareerInput" type="text" class="px-2 py-0.5 border border-slate-200 rounded bg-slate-50 text-xs font-medium w-48 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+                <button id="btnToggleMemo" type="button"
+                  class="px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 transition">
+                  <span>📝 담임메모</span>
+                  <span id="memoSavedBadge" class="hidden text-[10px] px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-900">작성됨</span>
+                  <span id="memoToggleArrow" class="text-[10px] text-slate-400">▾</span>
+                </button>
+              </div>
             </div>
-            <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-slate-600">
-              <span>희망분야:</span>
-              <input id="stCareerInput" type="text" class="px-2 py-0.5 border border-slate-200 rounded bg-slate-50 text-xs font-medium w-48 focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
-              <span class="ml-1">담임메모:</span>
-              <input id="stMemoInput" type="text" placeholder="특이사항 메모" class="px-2 py-0.5 border border-slate-200 rounded bg-slate-50 text-xs w-64 max-w-full focus:bg-white focus:outline-none focus:ring-1 focus:ring-blue-500">
+
+            <div class="flex items-center gap-1.5">
+              <button id="btnPrevStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">◀ 이전</button>
+              <button id="btnNextStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">다음 ▶</button>
             </div>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <button id="btnPrevStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">◀ 이전</button>
-            <button id="btnNextStudent" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-lg">다음 ▶</button>
+          <div id="memoDrawerBox" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-500">
+              <span class="font-bold text-slate-700">📝 담임 특이사항 메모 (줄바꿈 가능 · 변경 시 자동 임시저장, 시트 반영은 상단 [💾 저장])</span>
+              <button id="btnCloseMemo" type="button" class="text-slate-400 hover:text-slate-700 font-semibold">접기 ▲</button>
+            </div>
+            <textarea id="stMemoInput" rows="3" placeholder="학생 특이사항, 확인 필요 사항, 활동 메모 등을 자유롭게 적어두세요."
+              class="w-full p-2.5 border border-amber-200 rounded-lg bg-amber-50/30 focus:bg-white focus:border-amber-400 focus:outline-none text-xs leading-relaxed text-slate-800"></textarea>
           </div>
         </div>
 
@@ -588,7 +660,10 @@
                 <h3 class="text-sm font-extrabold text-slate-900">행발 3대 핵심 영역별 문장 블록</h3>
                 <p class="text-[11px] text-slate-500">① 인성·대인관계·봉사 / ② 생활태도·책임감 / ③ 학습태도·성장가능성별로 문장을 켜고 끄거나 순서를 조정합니다.</p>
               </div>
-              <button id="btnAddHaengbalBlock" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg">+ 행발 문장 직접 추가</button>
+              <div class="flex items-center gap-1.5">
+                <button id="btnUndoHaengbal" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg transition" title="방금 교체하거나 수정한 행발 문장을 직전 상태로 되돌립니다">↩ 직전 되돌리기</button>
+                <button id="btnAddHaengbalBlock" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white rounded-lg">+ 행발 문장 직접 추가</button>
+              </div>
             </div>
             <div id="haengbalCurrentList" class="space-y-2.5"></div>
           </div>
@@ -752,6 +827,12 @@
     </button>
   </div>
 
+  <!-- Mobile Pinch-Zoom Reset Pill (shown only when zoomed in) -->
+  <button id="btnResetZoom" type="button"
+    class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-white text-xs font-bold shadow-xl border border-white/20 flex items-center gap-1.5">
+    🔍 원래 크기로
+  </button>
+
   <!-- Hidden Print Area for Student Review Sheet -->
   <div id="printArea" class="hidden"></div>
 
@@ -844,7 +925,7 @@
     activeArea: 'jayul', // 'jayul' | 'jinro' | 'haengbal' | 'overview'
     draftViewMode: 'blocks', // 'blocks' | 'converted' | 'polished' | 'final' | 'compare'
     showCompareDiff: true,
-    aiConfig: { hasApiKey: false, model: 'gemini-2.5-flash' },
+    aiConfig: { hasApiKey: false, model: 'gemini-3.5-flash-lite' },
     hasUnsavedServerEdits: false,
     analysisExpanded: true,
     searchQuery: '',
@@ -893,7 +974,7 @@
     const shortGc = String(m.gradeClass || '2학년 7반').replace(/학년\s*/g, '-').replace(/반/g, '').trim();
     document.getElementById('authSubtitle').textContent = `${m.year} ${m.school} ${m.gradeClass}`;
     document.getElementById('headerClassTitle').textContent = `${shortGc} 생기부 통합 관리`;
-    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.2`;
+    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.3`;
     const linkedLbl = document.getElementById('linkedAppBtnLabel');
     if (linkedLbl) linkedLbl.textContent = `📝 ${(m.linkedAppName || DEFAULT_LINKED_APP_NAME)} 이동`;
     const showAiBtns = (state.mode === 'server' && state.aiConfig && state.aiConfig.hasApiKey);
@@ -2029,7 +2110,12 @@ ${h}
     document.getElementById('stTitle').textContent = `${st.num}번 ${st.name}`;
     document.getElementById('stStatusSelect').value = st.status || '초안';
     document.getElementById('stCareerInput').value = st.career || '';
-    document.getElementById('stMemoInput').value = st.memo || '';
+    const memoVal = String(st.memo || '');
+    document.getElementById('stMemoInput').value = memoVal;
+    const mBadge = document.getElementById('memoSavedBadge');
+    if (mBadge) { if (memoVal.trim()) mBadge.classList.remove('hidden'); else mBadge.classList.add('hidden'); }
+    const uDot = document.getElementById('unsavedNavDot');
+    if (uDot) { if (state.hasUnsavedServerEdits) uDot.classList.remove('hidden'); else uDot.classList.add('hidden'); }
 
     let totalWarns = 0;
     ['jayul', 'jinro', 'haengbal'].forEach(ak => {
@@ -3112,7 +3198,7 @@ ${h}
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">현재 모드</label>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.2)' : '로컬/체험 모드 (v4.2)'}</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.3)' : '로컬/체험 모드 (v4.3)'}</div>
         </div>
 
         <!-- Class Metadata & Linked App URL -->
@@ -3148,19 +3234,23 @@ ${h}
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-violet-900">🤖 Google AI Studio API 키 선택 연동</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${state.aiConfig && state.aiConfig.hasApiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
-                ${state.aiConfig && state.aiConfig.hasApiKey ? '연동됨 (' + escHtml(state.aiConfig.model || 'gemini-2.5-flash') + ')' : '미연동 · 복사 모드'}
+                ${state.aiConfig && state.aiConfig.hasApiKey ? '연동됨 (' + escHtml(state.aiConfig.model || 'gemini-3.5-flash-lite') + ')' : '미연동 · 복사 모드'}
               </span>
             </div>
             <p class="text-[11px] text-violet-800 leading-relaxed">
               키는 공개 페이지가 아닌 <strong>Apps Script 서버에만 안전 저장</strong>됩니다. 전송 시 학생 이름 중간 글자는 자동으로 <code>*</code> 처리됩니다 (예: 홍길동→홍*동, 김철→김*). 키를 비워두면 기존 복사 모드로 동작합니다.
             </p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input id="mGeminiKey" type="password" placeholder="${state.aiConfig && state.aiConfig.hasApiKey ? '새 키 입력 시 교체 (비우면 유지)' : 'AIza... API 키 입력'}" class="sm:col-span-2 px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg font-mono text-[11px]">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="mGeminiKey" type="password" placeholder="${state.aiConfig && state.aiConfig.hasApiKey ? '새 키 입력 시 교체 (비우면 유지)' : 'Google AI Studio API 키 입력'}" class="px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg font-mono text-[11px]">
               <select id="mGeminiModel" class="px-2 py-1.5 bg-white border border-violet-200 rounded-lg text-[11px] font-semibold">
-                <option value="gemini-2.5-flash" ${(state.aiConfig && state.aiConfig.model === 'gemini-2.5-flash') || !state.aiConfig ? 'selected' : ''}>gemini-2.5-flash (권장)</option>
-                <option value="gemini-2.0-flash" ${state.aiConfig && state.aiConfig.model === 'gemini-2.0-flash' ? 'selected' : ''}>gemini-2.0-flash</option>
+                <option value="gemini-3.5-flash-lite" ${(!state.aiConfig || !state.aiConfig.model || state.aiConfig.model === 'gemini-3.5-flash-lite') ? 'selected' : ''}>gemini-3.5-flash-lite (권장)</option>
+                <option value="gemini-3.5-flash" ${state.aiConfig && state.aiConfig.model === 'gemini-3.5-flash' ? 'selected' : ''}>gemini-3.5-flash</option>
+                <option value="gemini-2.5-flash" ${state.aiConfig && state.aiConfig.model === 'gemini-2.5-flash' ? 'selected' : ''}>gemini-2.5-flash</option>
+                <option value="__CUSTOM__" ${state.aiConfig && state.aiConfig.model && !['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'].includes(state.aiConfig.model) ? 'selected' : ''}>직접 입력...</option>
               </select>
             </div>
+            <input id="mGeminiCustomModel" type="text" value="${escHtml((state.aiConfig && state.aiConfig.model && !['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'].includes(state.aiConfig.model)) ? state.aiConfig.model : '')}" placeholder="직접 입력 선택 시 모델명 입력 (예: gemini-3.5-flash-lite)"
+              class="${state.aiConfig && state.aiConfig.model && !['gemini-3.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'].includes(state.aiConfig.model) ? '' : 'hidden '}w-full px-2.5 py-1.5 bg-white border border-violet-200 rounded-lg font-mono text-[11px]">
             <div class="flex gap-2">
               <button type="button" id="mBtnSaveGeminiKey" class="flex-1 py-2 font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg">API 키 · 모델 저장</button>
               ${state.aiConfig && state.aiConfig.hasApiKey ? '<button type="button" id="mBtnClearGeminiKey" class="px-3 py-2 font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">키 삭제</button>' : ''}
@@ -3237,10 +3327,20 @@ ${h}
     });
 
     const saveKeyBtn = document.getElementById('mBtnSaveGeminiKey');
+    const mModelSel = document.getElementById('mGeminiModel');
+    if (mModelSel) {
+      mModelSel.addEventListener('change', () => {
+        const cust = document.getElementById('mGeminiCustomModel');
+        if (mModelSel.value === '__CUSTOM__') cust.classList.remove('hidden');
+        else cust.classList.add('hidden');
+      });
+    }
     if (saveKeyBtn) {
       saveKeyBtn.addEventListener('click', async () => {
         const keyVal = document.getElementById('mGeminiKey').value.trim();
-        const modelVal = document.getElementById('mGeminiModel').value;
+        const selModel = document.getElementById('mGeminiModel').value;
+        const customModel = document.getElementById('mGeminiCustomModel').value.trim();
+        const modelVal = (selModel === '__CUSTOM__') ? (customModel || 'gemini-3.5-flash-lite') : selModel;
         try {
           const res = await callApi({ action: 'saveApiKey', apiKey: keyVal, model: modelVal });
           if (res.ok) {
@@ -3281,18 +3381,16 @@ ${h}
     }
   }
 
-  function printCurrentStudentSheet() {
-    const st = getCurrentStudent();
-    if (!st) return;
+  function buildStudentDuplexHtml(st, isFirstStudent) {
     const m = state.classMeta || DEFAULT_CLASS_META;
-    const renderPrintSide = (areaKey, areaTitle, badge, isBack) => {
+    const renderPrintSide = (areaKey, areaTitle, badge, isBack, breakBefore) => {
       const text = getEffectiveText(st, areaKey);
       const b = calcBytes(text);
       const pct = ((b / 1500) * 100).toFixed(1);
       const inc = (st.sections[areaKey] || []).filter(x => x.included);
       const exc = (st.sections[areaKey] || []).filter(x => !x.included);
       return `
-        <div class="${isBack ? 'print-page-break' : ''}" style="font-family:'Noto Sans KR',sans-serif; padding: 10mm 12mm; min-height: 270mm; display:flex; flex-direction:column; justify-content:space-between; color:#111;">
+        <div class="${breakBefore ? 'print-page-break' : ''}" style="font-family:'Noto Sans KR',sans-serif; padding: 10mm 12mm; min-height: 270mm; display:flex; flex-direction:column; justify-content:space-between; color:#111;">
           <div>
             <div style="display:flex; justify-content:space-between; border-bottom:2px solid #1e3a5f; padding-bottom:6px; margin-bottom:12px;">
               <div>
@@ -3305,8 +3403,8 @@ ${h}
                 <div style="color:#555;">분량: ${b.toLocaleString()}B / 1,500B (${pct}%)</div>
               </div>
             </div>
-            <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. ${areaTitle} 초안</div>
-            <div style="border:1px solid #64748b; border-radius:4px; padding:10px 12px; font-size:13px; line-height:1.65; margin-bottom:10px;">${escHtml(text)}</div>
+            <div style="font-weight:700; font-size:13px; margin-bottom:4px;">1. ${areaTitle} ${hasFinalOverride(st, areaKey) ? '최종안' : '초안'}</div>
+            <div style="border:1px solid #64748b; border-radius:4px; padding:10px 12px; font-size:13px; line-height:1.65; margin-bottom:10px; white-space:pre-wrap;">${escHtml(text)}</div>
             <div style="background:#f3f6fa; border-left:3px solid #1e3a5f; padding:7px 10px; font-size:12px; margin-bottom:12px;">
               <strong>[1:1 맞교환 안내]</strong> 분량 제한(1,500B)으로 활동 변경은 1:1 맞교환만 가능합니다. 포함 목록에서 빼기(☐) 1개, 미포함 목록에서 넣기(☐) 1개를 체크해 주세요.
             </div>
@@ -3327,11 +3425,110 @@ ${h}
           </div>
         </div>`;
     };
+    return renderPrintSide('jayul', '자율·자치활동', '앞면', false, !isFirstStudent)
+      + renderPrintSide('jinro', '진로활동', '뒷면', true, true);
+  }
+
+  function buildStudent3AreasReviewHtml(st, isFirstStudent) {
+    const m = state.classMeta || DEFAULT_CLASS_META;
+    const areas = [
+      { key: 'jayul', title: '1. 자율·자치활동', max: 1500 },
+      { key: 'jinro', title: '2. 진로활동', max: 1500 },
+      { key: 'haengbal', title: '3. 행동특성 및 종합의견 (학생 비공개)', max: 900 }
+    ];
+    return `
+      <div class="${isFirstStudent ? '' : 'print-page-break'}" style="font-family:'Noto Sans KR',sans-serif; padding: 10mm 12mm; min-height: 270mm; color:#111;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #1e3a5f; padding-bottom:6px; margin-bottom:12px;">
+          <div>
+            <div style="font-size:11px; color:#555;">${escHtml(m.year)} ${escHtml(m.school)} ${escHtml(m.gradeClass)} · 담임 최종본 3영역 검토용 (학생 비공개 포함)</div>
+            <div style="font-size:19px; font-weight:800; color:#1e3a5f;">${st.num}번 ${escHtml(st.name)} <span style="font-size:12px; font-weight:600; color:#475569;">(${escHtml(st.career || '희망분야 미입력')})</span></div>
+          </div>
+          <div style="text-align:right; font-size:11px; color:#475569;">
+            <div>검토상태: <strong>${escHtml(st.status || '초안')}</strong></div>
+            ${st.memo ? `<div>메모: ${escHtml(String(st.memo).slice(0, 40))}</div>` : ''}
+          </div>
+        </div>
+        ${areas.map(a => {
+          const txt = getEffectiveText(st, a.key);
+          const b = calcBytes(txt);
+          const isFinal = hasFinalOverride(st, a.key);
+          return `
+            <div style="margin-bottom:12px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-weight:800; font-size:13px; color:#0f172a;">${a.title}</span>
+                <span style="font-size:11px; color:#475569;">${isFinal ? '[담임 최종본]' : '[블록 조합안]'} · <strong>${b.toLocaleString()}B</strong> / ${a.max.toLocaleString()}B</span>
+              </div>
+              <div style="border:1px solid #94a3b8; border-radius:4px; padding:9px 11px; font-size:12px; line-height:1.6; white-space:pre-wrap;">${escHtml(txt || '(작성된 내용 없음)')}</div>
+            </div>`;
+        }).join('')}
+      </div>`;
+  }
+
+  function runPrintHtml(htmlStr) {
     const area = document.getElementById('printArea');
-    area.innerHTML = renderPrintSide('jayul', '자율·자치활동', '앞면', false) + renderPrintSide('jinro', '진로활동', '뒷면', true);
+    area.innerHTML = htmlStr;
     area.classList.remove('hidden');
     window.print();
-    setTimeout(() => area.classList.add('hidden'), 300);
+    setTimeout(() => area.classList.add('hidden'), 400);
+  }
+
+  function printCurrentStudentSheet() {
+    const st = getCurrentStudent();
+    if (!st) return;
+    runPrintHtml(buildStudentDuplexHtml(st, true));
+  }
+
+  function printStudentsBatch(studentsList, mode) {
+    if (!studentsList || !studentsList.length) { showToast('인쇄할 학생이 없습니다.', 'warn'); return; }
+    const htmlStr = studentsList.map((st, idx) =>
+      mode === 'review3' ? buildStudent3AreasReviewHtml(st, idx === 0) : buildStudentDuplexHtml(st, idx === 0)
+    ).join('');
+    runPrintHtml(htmlStr);
+  }
+
+  function openSelectStudentsPrintModal() {
+    if (!state.students.length) { showToast('학생 데이터가 없습니다.', 'warn'); return; }
+    const body = `
+      <div class="space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="pSelAll" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-semibold">전체 선택</button>
+            <button type="button" id="pSelConfirmed" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 rounded font-semibold">확정 학생만</button>
+            <button type="button" id="pSelNone" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded font-semibold">전체 해제</button>
+          </div>
+          <select id="pSelMode" class="px-2.5 py-1 border border-slate-300 rounded-lg font-bold text-xs">
+            <option value="duplex">학생 배부용 확인지 (앞면 자율 / 뒷면 진로)</option>
+            <option value="review3">담임 검토용 (3영역 전체 · 활동목록 없음)</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 max-h-72 overflow-y-auto thin-scroll p-1">
+          ${state.students.map(st => `
+            <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="checkbox" class="p-st-chk rounded border-slate-300 text-indigo-600" value="${st.num}" ${st.status === '확정' ? 'checked' : ''}>
+              <span class="font-bold text-slate-800">${st.num}번 ${escHtml(st.name)}</span>
+              <span class="ml-auto text-[10px] px-1.5 py-0.2 rounded ${st.status === '확정' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${escHtml(st.status || '초안')}</span>
+            </label>`).join('')}
+        </div>
+      </div>`;
+    const footer = `
+      <button type="button" id="pSelCancel" class="px-4 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-lg">취소</button>
+      <button type="button" id="pSelRun" class="px-4 py-2 text-xs font-bold bg-teal-700 hover:bg-teal-600 text-white rounded-lg">선택 학생 인쇄하기</button>
+    `;
+    openModal('☑️ 선택 학생 일괄 인쇄', body, footer, true);
+    document.getElementById('pSelAll').addEventListener('click', () => document.querySelectorAll('.p-st-chk').forEach(c => { c.checked = true; }));
+    document.getElementById('pSelNone').addEventListener('click', () => document.querySelectorAll('.p-st-chk').forEach(c => { c.checked = false; }));
+    document.getElementById('pSelConfirmed').addEventListener('click', () => {
+      const confSet = new Set(state.students.filter(s => s.status === '확정').map(s => String(s.num)));
+      document.querySelectorAll('.p-st-chk').forEach(c => { c.checked = confSet.has(c.value); });
+    });
+    document.getElementById('pSelCancel').addEventListener('click', closeModal);
+    document.getElementById('pSelRun').addEventListener('click', () => {
+      const nums = new Set(Array.from(document.querySelectorAll('.p-st-chk:checked')).map(c => Number(c.value)));
+      const list = state.students.filter(s => nums.has(s.num));
+      const mode = document.getElementById('pSelMode').value;
+      closeModal();
+      printStudentsBatch(list, mode);
+    });
   }
 
   async function copyToClipboard(text, successMsg) {
@@ -3445,7 +3642,7 @@ ${h}
     document.getElementById('btnStartDemo').addEventListener('click', () => {
       const demo = createDemoPayload();
       enterWorkspace('demo', demo.students);
-      showToast('가상 샘플 2명으로 v4.2 체험 모드를 시작했습니다.', 'info');
+      showToast('가상 샘플 2명으로 v4.3 체험 모드를 시작했습니다.', 'info');
     });
 
     document.getElementById('btnResumeLocal').addEventListener('click', () => {
@@ -4315,6 +4512,117 @@ ${h}
         () => { window.open(appUrl, '_blank', 'noopener,noreferrer'); }
       );
     });
+
+    // ==================== v4.3: Header Dropdown Menus ====================
+    function closeAllNavDropdowns() {
+      document.querySelectorAll('.nav-dd-menu').forEach(m => m.classList.add('hidden'));
+    }
+    document.querySelectorAll('[data-dd-toggle]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const targetId = btn.dataset.ddToggle;
+        const menu = document.getElementById(targetId);
+        const wasHidden = menu.classList.contains('hidden');
+        closeAllNavDropdowns();
+        if (wasHidden) menu.classList.remove('hidden');
+      });
+    });
+    document.querySelectorAll('.nav-dd-menu button').forEach(b => {
+      b.addEventListener('click', () => closeAllNavDropdowns());
+    });
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.nav-dd-wrap')) closeAllNavDropdowns();
+    });
+
+    // Save All Server button in Save dropdown
+    document.getElementById('btnSaveAllServer').addEventListener('click', async () => {
+      if (!state.students.length) { showToast('저장할 학생 데이터가 없습니다.', 'warn'); return; }
+      saveLocalState(false);
+      pushLocalBackup('전체 학생 수동 일괄 저장');
+      if (state.mode === 'server') {
+        try {
+          showToast(`전체 ${state.students.length}명 데이터를 구글 시트에 일괄 저장 중...`, 'info');
+          const res = await callApi({
+            action: 'saveAll',
+            payload: { version: '4.3', classMeta: state.classMeta, students: state.students },
+            backupMemo: '전체 학생 일괄 저장 전 자동 백업',
+            syncFinalSheet: true
+          });
+          if (res.ok) {
+            state.hasUnsavedServerEdits = false;
+            if (res.backups) state.serverBackups = res.backups;
+            renderMainEditor();
+            showToast(`전체 ${state.students.length}명을 구글 시트에 일괄 저장했습니다.`, 'success');
+          } else showToast(res.message || '저장 실패', 'error');
+        } catch (e) { showToast('시트 일괄 저장 오류: ' + e.message, 'error'); }
+      } else {
+        showToast(`전체 ${state.students.length}명을 브라우저에 백업 저장했습니다.`, 'success');
+      }
+    });
+
+    // 4 Additional Print Modes
+    document.getElementById('btnPrintAllDuplex').addEventListener('click', () => {
+      printStudentsBatch(state.students, 'duplex');
+    });
+    document.getElementById('btnPrintSelectedModal').addEventListener('click', openSelectStudentsPrintModal);
+    document.getElementById('btnPrintOne3Areas').addEventListener('click', () => {
+      const st = getCurrentStudent();
+      if (st) printStudentsBatch([st], 'review3');
+    });
+    document.getElementById('btnPrintAll3Areas').addEventListener('click', () => {
+      printStudentsBatch(state.students, 'review3');
+    });
+
+    // Collapsible 담임메모 drawer
+    const memoBox = document.getElementById('memoDrawerBox');
+    const memoArrow = document.getElementById('memoToggleArrow');
+    function toggleMemoDrawer(forceClose = false) {
+      const open = forceClose ? false : memoBox.classList.contains('hidden');
+      if (open) {
+        memoBox.classList.remove('hidden');
+        memoArrow.textContent = '▲';
+        document.getElementById('stMemoInput').focus();
+      } else {
+        memoBox.classList.add('hidden');
+        memoArrow.textContent = '▾';
+      }
+    }
+    document.getElementById('btnToggleMemo').addEventListener('click', () => toggleMemoDrawer(false));
+    document.getElementById('btnCloseMemo').addEventListener('click', () => toggleMemoDrawer(true));
+    document.getElementById('stMemoInput').addEventListener('input', e => {
+      const st = getCurrentStudent(); if (!st) return;
+      st.memo = e.target.value;
+      saveLocalState();
+      const mBadge = document.getElementById('memoSavedBadge');
+      if (mBadge) { if (st.memo.trim()) mBadge.classList.remove('hidden'); else mBadge.classList.add('hidden'); }
+    });
+
+    // Haengbal panel Undo button (reuses btnUndoStudent)
+    document.getElementById('btnUndoHaengbal').addEventListener('click', () => {
+      document.getElementById('btnUndoStudent').click();
+    });
+
+    // Mobile Pinch-Zoom detection & Reset button
+    const btnResetZoom = document.getElementById('btnResetZoom');
+    if (window.visualViewport && btnResetZoom) {
+      const updateZoomBtn = () => {
+        if (window.visualViewport.scale > 1.08) btnResetZoom.classList.remove('hidden');
+        else btnResetZoom.classList.add('hidden');
+      };
+      window.visualViewport.addEventListener('resize', updateZoomBtn);
+      window.visualViewport.addEventListener('scroll', updateZoomBtn);
+      btnResetZoom.addEventListener('click', () => {
+        const vp = document.querySelector('meta[name="viewport"]');
+        if (vp) {
+          vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0');
+          setTimeout(() => {
+            vp.setAttribute('content', 'width=device-width, initial-scale=1.0');
+            window.scrollTo({ left: 0, behavior: 'smooth' });
+            updateZoomBtn();
+          }, 120);
+        }
+      });
+    }
   }
 
   window.addEventListener('DOMContentLoaded', wireEvents);
