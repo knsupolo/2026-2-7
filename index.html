@@ -424,16 +424,76 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <!-- Left: AI Review Feedback Log -->
-              <div class="lg:col-span-5 flex flex-col space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-extrabold text-slate-900">🗂️ AI 점검 · 재분석 결과 기록함</span>
-                  <span id="reviewLogSavedAt" class="text-[10px] text-slate-500">저장된 기록 없음</span>
+              <!-- Left: AI Review Feedback Log (v4.4: Arrival Highlight + Per-Area Revision Prompt Generator) -->
+              <div id="reviewLogCard" class="lg:col-span-5 flex flex-col space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200 transition-all duration-300">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-slate-900">🗂️ AI 점검 · 재분석 결과 기록함</span>
+                    <span id="reviewNewBadge" class="hidden text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">✨ 방금 입력됨</span>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span id="reviewLogSavedAt" class="text-[10px] text-slate-500">저장된 기록 없음</span>
+                    <button id="btnToggleReviewExpand" type="button" class="px-1.5 py-0.5 text-[10px] font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded">🔎 크게 보기</button>
+                  </div>
                 </div>
+
+                <!-- v4.4: Arrival Banner (auto-shown after ⚡ 바로 점검 / ⚡ 바로 재분석) -->
+                <div id="reviewArrivalBanner" class="hidden p-2.5 rounded-lg bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 flex items-start justify-between gap-2">
+                  <div class="space-y-0.5 leading-snug">
+                    <div id="reviewArrivalTitle" class="font-extrabold text-emerald-900">✅ 점검 결과가 아래 기록함에 입력되었습니다!</div>
+                    <div class="text-[10px] text-emerald-800">내용을 확인한 뒤, 아래 <strong>영역별 수정 프롬프트</strong>로 필요한 영역만 골라 다듬거나 <strong>[⚡ 3영역 최종안 자동 분리]</strong>를 눌러 반영하세요.</div>
+                  </div>
+                  <button id="btnDismissReviewBanner" type="button" class="text-emerald-700 hover:text-emerald-900 text-xs font-bold px-1 shrink-0" title="안내 닫기">✕</button>
+                </div>
+
                 <textarea id="reviewLogTextarea" rows="13"
-                  placeholder="위 [📋 3영역 통합 점검 복사] 또는 [🔍 수정본 재분석 프롬프트 복사]를 AI에 돌려 받은 피드백([자율 최종안]/[진로 최종안]/[행발 최종안] 포함)을 여기에 붙여넣고 저장하세요.&#10;&#10;저장 후 아래 [⚡ 3영역 최종안 자동 분리 · 일괄 반영]을 누르면 3개 영역을 한 번에 담임 최종본에 반영할 수 있습니다."
-                  class="w-full flex-1 p-3 rounded-lg bg-white border border-slate-300 focus:border-indigo-500 focus:outline-none text-xs leading-relaxed text-slate-800"></textarea>
-                <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  placeholder="위 [📋 3영역 통합 점검 복사] 또는 [⚡ 바로 점검] 실행 결과가 여기에 입력·저장됩니다.&#10;&#10;• 결과 확인 후 아래 [영역별 수정 프롬프트 도출]에서 자율·진로·행발 중 필요한 영역만 골라 수정 프롬프트를 뽑을 수 있습니다.&#10;• [자율 최종안]/[진로 최종안]/[행발 최종안]이 포함된 경우 [⚡ 3영역 최종안 자동 분리 · 일괄 반영]도 가능합니다."
+                  class="w-full flex-1 p-3 rounded-lg bg-white border border-slate-300 focus:border-indigo-500 focus:outline-none text-xs leading-relaxed text-slate-800 transition-all duration-300"></textarea>
+
+                <!-- v4.4: Per-Area Revision Prompt Generator -->
+                <div class="p-2.5 rounded-lg bg-white border border-indigo-200/80 space-y-2">
+                  <div class="flex items-center justify-between gap-1 flex-wrap">
+                    <span class="text-[11px] font-extrabold text-indigo-950">🛠️ 점검 결과 반영 · 영역별 수정 프롬프트 도출</span>
+                    <span class="text-[10px] text-slate-500">한 영역씩 따로 수정</span>
+                  </div>
+                  <input id="reviewFixExtraNote" type="text"
+                    placeholder="(선택) 담임 추가 지시 — 예: 프로젝트 봉사 문장은 유지하고 중복만 줄여줘"
+                    class="w-full px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 focus:border-indigo-400 focus:bg-white focus:outline-none text-[11px] text-slate-800" />
+                  <div class="grid grid-cols-3 gap-1.5">
+                    <div class="flex items-center gap-0.5">
+                      <button id="btnCopyFixJayul" type="button" data-fix-area="jayul"
+                        class="flex-1 px-2 py-1.5 text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white rounded-lg transition shadow-xs"
+                        title="기록함의 점검 결과 중 자율 영역 지적 사항만 반영해 수정하는 프롬프트를 복사합니다">
+                        📘 자율 수정 복사
+                      </button>
+                      <button id="btnRunFixJayul" type="button" data-run-fix-area="jayul"
+                        class="ai-direct-btn hidden px-1.5 py-1.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                        title="Gemini API로 자율 영역만 바로 수정 실행">⚡</button>
+                    </div>
+                    <div class="flex items-center gap-0.5">
+                      <button id="btnCopyFixJinro" type="button" data-fix-area="jinro"
+                        class="flex-1 px-2 py-1.5 text-[11px] font-bold bg-violet-600 hover:bg-violet-700 text-white rounded-lg transition shadow-xs"
+                        title="기록함의 점검 결과 중 진로 영역 지적 사항만 반영해 수정하는 프롬프트를 복사합니다">
+                        🧭 진로 수정 복사
+                      </button>
+                      <button id="btnRunFixJinro" type="button" data-run-fix-area="jinro"
+                        class="ai-direct-btn hidden px-1.5 py-1.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                        title="Gemini API로 진로 영역만 바로 수정 실행">⚡</button>
+                    </div>
+                    <div class="flex items-center gap-0.5">
+                      <button id="btnCopyFixHaengbal" type="button" data-fix-area="haengbal"
+                        class="flex-1 px-2 py-1.5 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg transition shadow-xs"
+                        title="기록함의 점검 결과 중 행발 영역 지적 사항만 반영해 수정하는 프롬프트를 복사합니다">
+                        💛 행발 수정 복사
+                      </button>
+                      <button id="btnRunFixHaengbal" type="button" data-run-fix-area="haengbal"
+                        class="ai-direct-btn hidden px-1.5 py-1.5 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition shadow-xs"
+                        title="Gemini API로 행발 영역만 바로 수정 실행">⚡</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pt-0.5">
                   <button id="btnClearReviewLog" type="button" class="px-2.5 py-1.5 text-xs font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg">비우기</button>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <button id="btnParseAndApply3Areas" type="button" class="px-2.5 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs"
@@ -974,7 +1034,7 @@
     const shortGc = String(m.gradeClass || '2학년 7반').replace(/학년\s*/g, '-').replace(/반/g, '').trim();
     document.getElementById('authSubtitle').textContent = `${m.year} ${m.school} ${m.gradeClass}`;
     document.getElementById('headerClassTitle').textContent = `${shortGc} 생기부 통합 관리`;
-    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.3`;
+    document.title = `${m.year} ${m.school} ${shortGc} 생기부 통합 관리 v4.4`;
     const linkedLbl = document.getElementById('linkedAppBtnLabel');
     if (linkedLbl) linkedLbl.textContent = `📝 ${(m.linkedAppName || DEFAULT_LINKED_APP_NAME)} 이동`;
     const showAiBtns = (state.mode === 'server' && state.aiConfig && state.aiConfig.hasApiKey);
@@ -1213,6 +1273,51 @@ ${h}
 4. 출력 형식
 - [영역 간 중복 및 불필요 문구 정리 내역] (간략히)
 - [자율 최종안] / [진로 최종안] / [행발 최종안] (각각 완성본 + 예상 바이트)`;
+  }
+
+  function buildReviewFixAreaPrompt(st, area, reviewFeedback, extraNote) {
+    const areaMap = {
+      jayul: { name: '자율·자치활동', target: '1,350~1,425B', max: '1,500B' },
+      jinro: { name: '진로활동', target: '1,350~1,425B', max: '1,500B' },
+      haengbal: { name: '행동특성 및 종합의견', target: '810~855B', max: '900B' }
+    };
+    const info = areaMap[area] || areaMap.jayul;
+    const curText = getEffectiveText(st, area);
+    const curBytes = calcBytes(curText);
+    const guide = getCareerProfileGuide(st.career);
+    const otherAreas = ['jayul', 'jinro', 'haengbal'].filter(k => k !== area).map(k => {
+      const t = getEffectiveText(st, k);
+      return `[참고용(수정 금지) ${areaMap[k].name}]: ${t ? t.slice(0, 260) + (t.length > 260 ? '…' : '') : '(없음)'}`;
+    }).join('\n');
+    const extraBlock = extraNote && extraNote.trim()
+      ? `\n4. 담임 교사 추가 지시사항 (최우선 반영)\n- ${extraNote.trim()}\n`
+      : '';
+
+    return `[${state.classMeta.gradeClass} ${st.num}번 ${st.name} — 점검 결과 반영 '${info.name}' 단독 수정 요청]
+
+1. 학생 정보 및 수정 범위
+- 희망 진로/분야: ${st.career || '미정'}
+- 진로 맞춤 핵심 포인트: ${guide}
+- 수정 대상 영역: 오직 **${info.name}** 1개 영역만 수정해 주세요. (다른 2개 영역은 중복 회피 참고용이며 절대 수정·출력하지 마세요.)
+- 목표 분량: ${info.target} (최대 ${info.max} 엄수, 한글 3B / 공백·영문·숫자 1B)
+- NEIS 기재요령 엄수: 명사형 종결('~함.', '~임.', '~보임.', '~기대됨.'), 금지어(대회·수상·표창·장학·자격증·논문·해외·유학·학교명·방과후·특정 상표/툴명) 배제, 아래 원문에 없는 사실·수치 창작 금지
+
+2. 현재 [${info.name}] 원문 (현재 ${curBytes}B)
+"""
+${curText}
+"""
+
+3. 앞서 받은 AI 점검·재분석 피드백 (이 중 [${info.name}] 관련 개선점·중복 지적 사항만 선별 반영)
+"""
+${reviewFeedback}
+"""
+${extraBlock}
+참고(타 영역 요약 — 중복 회피용, 출력 금지):
+${otherAreas}
+
+5. 출력 형식
+- 바로 복사해 붙여넣을 수 있는 [${info.name} 수정 완성본] 1개 (예상 바이트 함께 표기)
+- [반영한 점검 사항 및 수정 포인트] 2~3줄 요약`;
   }
 
   function buildReanalysisPrompt(st) {
@@ -2072,6 +2177,12 @@ ${h}
     const rLog = st.reviewLog || { text: '', updatedAt: '' };
     document.getElementById('reviewLogTextarea').value = rLog.text || '';
     document.getElementById('reviewLogSavedAt').textContent = rLog.updatedAt ? `최근 저장: ${rLog.updatedAt}` : '저장된 기록 없음';
+    if (window._lastReviewArrivalStudent !== st.num) {
+      const bEl = document.getElementById('reviewArrivalBanner');
+      const badgeEl = document.getElementById('reviewNewBadge');
+      if (bEl) bEl.classList.add('hidden');
+      if (badgeEl) badgeEl.classList.add('hidden');
+    }
 
     // 3) Right: 3-Area Simultaneous Cards with cross-area keyword highlight
     document.getElementById('overviewThreeCards').innerHTML = areas.map(a => {
@@ -3198,7 +3309,7 @@ ${h}
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">현재 모드</label>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.3)' : '로컬/체험 모드 (v4.3)'}</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-semibold">${isServer ? 'Google Apps Script 실시간 연동 (v4.4)' : '로컬/체험 모드 (v4.4)'}</div>
         </div>
 
         <!-- Class Metadata & Linked App URL -->
@@ -3642,7 +3753,7 @@ ${h}
     document.getElementById('btnStartDemo').addEventListener('click', () => {
       const demo = createDemoPayload();
       enterWorkspace('demo', demo.students);
-      showToast('가상 샘플 2명으로 v4.3 체험 모드를 시작했습니다.', 'info');
+      showToast('가상 샘플 2명으로 v4.4 체험 모드를 시작했습니다.', 'info');
     });
 
     document.getElementById('btnResumeLocal').addEventListener('click', () => {
@@ -4296,6 +4407,91 @@ ${h}
       });
     });
 
+    function highlightReviewArrival(st, label, outText, stamp) {
+      window._lastReviewArrivalStudent = st.num;
+      const card = document.getElementById('reviewLogCard');
+      const ta = document.getElementById('reviewLogTextarea');
+      const banner = document.getElementById('reviewArrivalBanner');
+      const titleEl = document.getElementById('reviewArrivalTitle');
+      const badge = document.getElementById('reviewNewBadge');
+      const chars = (outText || '').length;
+      if (titleEl) {
+        titleEl.textContent = `✅ [${label}] 결과가 아래 기록함에 입력되었습니다! (${stamp} · ${chars.toLocaleString()}자)`;
+      }
+      if (banner) banner.classList.remove('hidden');
+      if (badge) badge.classList.remove('hidden');
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('ring-4', 'ring-emerald-400/70', 'bg-emerald-50/40');
+        setTimeout(() => card.classList.remove('ring-4', 'ring-emerald-400/70', 'bg-emerald-50/40'), 3500);
+      }
+      if (ta) {
+        ta.scrollTop = 0;
+        ta.classList.add('ring-2', 'ring-emerald-400');
+        setTimeout(() => ta.classList.remove('ring-2', 'ring-emerald-400'), 3500);
+      }
+    }
+
+    document.getElementById('btnDismissReviewBanner').addEventListener('click', () => {
+      document.getElementById('reviewArrivalBanner').classList.add('hidden');
+      document.getElementById('reviewNewBadge').classList.add('hidden');
+      window._lastReviewArrivalStudent = null;
+    });
+
+    document.getElementById('btnToggleReviewExpand').addEventListener('click', e => {
+      const ta = document.getElementById('reviewLogTextarea');
+      const expanded = ta.getAttribute('rows') === '26';
+      ta.setAttribute('rows', expanded ? '13' : '26');
+      e.currentTarget.textContent = expanded ? '🔎 크게 보기' : '🔽 기본 크기';
+    });
+
+    // v4.4: Per-Area Revision Prompt Copy (자율 / 진로 / 행발 개별)
+    document.querySelectorAll('[data-fix-area]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const st = getCurrentStudent(); if (!st) return;
+        const area = btn.dataset.fixArea;
+        const feedback = document.getElementById('reviewLogTextarea').value.trim();
+        if (!feedback) {
+          showToast('먼저 [⚡ 바로 점검]을 실행하거나 점검 결과를 기록함에 붙여넣어 주세요.', 'warn');
+          document.getElementById('reviewLogTextarea').focus();
+          return;
+        }
+        const extraNote = (document.getElementById('reviewFixExtraNote').value || '').trim();
+        const labelMap = { jayul: '자율', jinro: '진로', haengbal: '행발' };
+        const prompt = buildReviewFixAreaPrompt(st, area, feedback, extraNote);
+        copyToClipboard(prompt, `${st.name} [${labelMap[area]}] 점검 결과 반영 수정 프롬프트를 복사했습니다.`);
+      });
+    });
+
+    // v4.4: Per-Area Direct Gemini API Revision (optional ⚡ button)
+    document.querySelectorAll('[data-run-fix-area]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const st = getCurrentStudent(); if (!st) return;
+        const area = btn.dataset.runFixArea;
+        const feedback = document.getElementById('reviewLogTextarea').value.trim();
+        if (!feedback) {
+          showToast('먼저 [⚡ 바로 점검]을 실행하거나 점검 결과를 기록함에 붙여넣어 주세요.', 'warn');
+          document.getElementById('reviewLogTextarea').focus();
+          return;
+        }
+        const extraNote = (document.getElementById('reviewFixExtraNote').value || '').trim();
+        const labelMap = { jayul: '자율', jinro: '진로', haengbal: '행발' };
+        const prompt = buildReviewFixAreaPrompt(st, area, feedback, extraNote);
+        runDirectGemini(e.currentTarget, prompt, async (outText, masked) => {
+          // Extract clean body if wrapped in [영역 수정 완성본] header
+          let cleaned = outText.trim();
+          const m = cleaned.match(/\[[^\]]*수정\s*완성본[^\]]*\]\s*(?:\([^)]*\))?\s*\n+([\s\S]*?)(?=\n\s*\[반영한|\n\s*\*\*\[반영한|$)/);
+          if (m && m[1] && m[1].trim().length > 40) cleaned = m[1].trim().replace(/^"""|"""$/g, '').trim();
+          st.polishedDraft[area] = cleaned;
+          saveLocalState();
+          state.activeArea = area;
+          state.draftViewMode = 'compare';
+          renderAll();
+          showToast(`${masked || st.name} [${labelMap[area]}] 점검 반영 수정 완료! 3개 비교 화면에서 확인 후 최종 반영하세요.`, 'success');
+        });
+      });
+    });
+
     document.getElementById('btnRunAiAllAreas').addEventListener('click', e => {
       const st = getCurrentStudent(); if (!st) return;
       runDirectGemini(e.currentTarget, buildAllAreasPrompt(st), async (outText, masked) => {
@@ -4304,7 +4500,8 @@ ${h}
         st.reviewLog = { text: outText, updatedAt: stamp };
         saveLocalState();
         renderOverviewTab(st);
-        showToast(`${masked || st.name} 3영역 통합 점검 완료! [⚡ 3영역 최종안 자동 분리 · 일괄 반영]을 눌러보세요.`, 'success');
+        highlightReviewArrival(st, '⚡ 3영역 통합 점검', outText, stamp);
+        showToast(`${masked || st.name} 3영역 통합 점검 결과가 왼쪽 기록함에 입력되었습니다!`, 'success');
       });
     });
 
@@ -4316,7 +4513,8 @@ ${h}
         st.reviewLog = { text: outText, updatedAt: stamp };
         saveLocalState();
         renderOverviewTab(st);
-        showToast(`${masked || st.name} 수정본 재분석 결과를 기록함에 저장했습니다.`, 'success');
+        highlightReviewArrival(st, '⚡ 수정본 재분석', outText, stamp);
+        showToast(`${masked || st.name} 수정본 재분석 결과가 왼쪽 기록함에 입력되었습니다!`, 'success');
       });
     });
 
@@ -4353,6 +4551,9 @@ ${h}
       st.reviewLog = { text: '', updatedAt: '' };
       document.getElementById('reviewLogTextarea').value = '';
       document.getElementById('reviewLogSavedAt').textContent = '저장된 기록 없음';
+      document.getElementById('reviewArrivalBanner').classList.add('hidden');
+      document.getElementById('reviewNewBadge').classList.add('hidden');
+      window._lastReviewArrivalStudent = null;
       saveLocalState();
       showToast('AI 점검 결과 기록을 비웠습니다.', 'info');
     });
@@ -4544,7 +4745,7 @@ ${h}
           showToast(`전체 ${state.students.length}명 데이터를 구글 시트에 일괄 저장 중...`, 'info');
           const res = await callApi({
             action: 'saveAll',
-            payload: { version: '4.3', classMeta: state.classMeta, students: state.students },
+            payload: { version: '4.4', classMeta: state.classMeta, students: state.students },
             backupMemo: '전체 학생 일괄 저장 전 자동 백업',
             syncFinalSheet: true
           });
